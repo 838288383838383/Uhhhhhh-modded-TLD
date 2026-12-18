@@ -1,19 +1,32 @@
-# <p align="center">STEVETHEREALONE (@steve_internal)'s Universal Hierarchical 6 Reanimator</p>
-<p align="center">A really cool, optimised animation program with demo scenes! Idea originated from a dream.</p>
+# <p align="center">TheLastDummy (TLD)</p>
+<p align="center">A mod of STEVETHEREALONE (@steve_internal)'s Universal Hierarchical 6 Reanimator, "Uhhhhhh".<br/>
+A really cool, optimised animation program with demo scenes! Idea originated from a dream.</p>
 <p align="center">
 	<img src="./images/Showcase.gif" alt="drawing" width="45%"/>
 	<img src="./images/Showcase2.gif" alt="drawing" width="45%"/>
 </p>
 
-This is the official repository for Uhhhhhh.
-All code is stored in this repository.
-Feel free to use these as your reference.
+This repository holds **TheLastDummy (TLD)**, a personal mod of Uhhhhhh.
+The original program, its code and its assets are STEVETHEREALONE's work - TLD only
+adds to it. All code is stored in this repository; feel free to use it as a reference.
+
+What TLD adds on top of Uhhhhhh:
+- Tabs, docked to the top-right corner of the window, instead of one page button per feature
+- The window snaps to the nearest screen corner when you drop it there (toggle on the main page)
+- Multiple hat map packs, merged when they don't fight over the same asset ids (see below)
+- Credits rewritten so the program is credited to TLD, with STEVE credited as the original author
 
 Join the [DISCORD](https://discord.gg/NASNUKRBVM) of all my programming shenanigans! :D
 
 **NOTICE:** This is still in development, so things are subject to change and stuff are expected to be missing.
 
 ## Loadstring
+TLD lives on `main` of this repository:
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/838288383838383/Uhhhhhh-modded-TLD/main/source/reanim.lua"))()
+```
+
+Upstream Uhhhhhh (STEVE's), unchanged:
 Pick from one of these:
 
 1. raw loadstring (cached by github)
@@ -25,6 +38,35 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/STEVE-916-create/Uhhh
 ```lua
 local a,b,c,g="/STEVE-916-create/Uhhhhhh/","/source/reanim.lua",".github","https://"local d=request({Url=`{g}api{c}.com/repos{a}contents{b}`,Headers={Accept=`application/vnd{c}.VERSION.raw`}})if d.StatusCode~=200 then d.Body=game:HttpGet(`{g}raw{c}usercontent.com{a}main{b}`)end local e,f=loadstring(d.Body)if not e then warn(f)else e()end
 ```
+
+## Hat map packs
+The hat map is no longer one file. Every `.lua` file in `UhhhhhhReanim/HatMaps/` is a pack,
+and it is merged on top of the built-in `UhhhhhhReanim/BuiltinModules/d_hatsmap.lua` ("Core").
+
+A pack is exactly the same shape as the builtin module - it must return three tables:
+
+```lua
+local HatMeshDatabase = {
+	{ MeshId = "rbxassetid://123", TextureId = "rbxassetid://456", For = "Head", Offset = CFrame.new(...) },
+	-- ...
+}
+local HatNameDatabase = {
+	{ Match = "TopHat", For = "Head", Offset = CFrame.new(...) },
+}
+local HatKnownAccessoriesDatabase = {
+	{ MeshId = "rbxassetid://123", TextureId = "", Group = "Hat", Limb = "Head", C0 = CFrame.new(), C1 = CFrame.new() },
+}
+return HatMeshDatabase, HatNameDatabase, HatKnownAccessoriesDatabase
+```
+
+Merge rules (see the Hat Maps tab):
+- Packs are merged in this order: Core first, then your packs sorted by filename
+- An empty `TextureId` means "any texture", same as in the script's own asset matching
+- Two entries fight when they can match the same hat (same mesh, and equal or wildcard texture)
+  but carry a different `For` / `Offset` / `Attachments`, or share a hat `Match` with a different offset.
+  The earlier pack wins at runtime, and the clash is listed in the Hat Maps tab
+- Entries that agree are kept once; entries that can't overlap are simply merged
+- Toggling a pack on or off is saved and applied on the next `* Reanimate *`
 
 ## Features:
 1. ~Probably the most stable hatdrop~ (roblox patched permadeath which makes this useless 3:)

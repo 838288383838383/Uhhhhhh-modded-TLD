@@ -1,4 +1,19 @@
 * Note: This does not include movesets and dances.
+# Version 2.0.0 TLD
+ - TheLastDummy (TLD) rebrand: window title, splash text, notifications and the credits tab are TLD's now
+   - Credits tab leads with TheLastDummy and lists STEVETHEREALONE as the original author, plus the full asset/music credits
+   - `_G.TLD` is set alongside `_G.Uhhhhhh`, and the `UhhhhhhReanim` folder keeps its old name so existing saves/modules still load
+ - UI revamp: a tab strip replaces the stack of page buttons
+   - Tabs are right-anchored to the top-right corner of the window, auto width, and scroll when there's too many
+   - The window is 28px taller and page content sits below the tabs
+   - The tab highlight is read back from page positions, so the in-page back buttons stay in sync
+   - The strip hides with the window when it's collapsed
+ - Window snapping: dropping the window near a screen corner now tweens it into that corner (toggle: "Snap the window to the nearest corner")
+ - Multiple hat maps
+   - Every `.lua` in `UhhhhhhReanim/HatMaps/` is loaded as a pack next to the builtin hat map
+   - Enabled packs merge; identical entries are kept once, non-overlapping entries are all kept
+   - Entries that fight over the same asset ids (empty texture = wildcard) are resolved by pack order and reported in the new Hat Maps tab
+   - New "Hat Maps" tab: per-pack switches, live entry/conflict counts, rescan and rebuild buttons; selection is saved
 # Version 1.1.0 BETA
  - Added 5 new intros: Warp, Grid, Rain, Mosaic and Pulse, plus the original as Classic
  - Added an Intro picker (Random or a fixed sequence); some intros use a different track

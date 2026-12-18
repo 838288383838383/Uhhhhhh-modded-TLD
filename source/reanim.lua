@@ -19,10 +19,21 @@ $$      $$$$$$"""$$$ $$$"""$$$ $$$"""$$$ $$$"""$$$ $$$"""$$$ $$$"""$$$
 Thou shalth not steal. Point at this source if you used a snippet here.
 ]]
 
-if _G.UhhhhhhLoaded then return end
+if _G.TLDLoaded or _G.UhhhhhhLoaded then return end
+_G.TLDLoaded = true
 _G.UhhhhhhLoaded = true
 
-local UhhhhhhVersion = "1.1.0 BETA"
+--[[ TheLastDummy (TLD)
+A mod of Uhhhhhh Reanimate by STEVETHEREALONE. The on-disk folder keeps the
+original UhhhhhhReanim name so existing saves, modules and downloaded assets
+keep working; everything user-facing is TLD.
+]]
+local TLDName = "TheLastDummy"
+local TLDShort = "TLD"
+local TLDMaintainer = "TheLastDummy"
+local TLDOrigin = "Uhhhhhh Reanimate by STEVETHEREALONE"
+
+local UhhhhhhVersion = "2.0.0"
 
 local Debris = cloneref(game:GetService("Debris"))
 local CoreGui = cloneref(game:GetService("CoreGui"))
@@ -61,7 +72,7 @@ Util.DeepcopyTable = function(t)
 end
 Util.Notify = function(text)
 	StarterGui:SetCore("SendNotification", {
-		Title = "Uhhhhhh",
+		Title = TLDShort,
 		Text = text,
 		Duration = 5
 	})
@@ -192,7 +203,7 @@ if not game:IsLoaded() then
 	end, function()
 		notLoaded.Parent = workspace
 	end)
-	notLoaded.Text = "Uhhhhhh is waiting for the game to load"
+	notLoaded.Text = TLDName .. " is waiting for the game to load"
 	game.Loaded:Wait()
 	for i=1, 60 do
 		while task.wait() > 1 / 10 do end
@@ -1685,13 +1696,13 @@ end
 SaveData.UITheme = SaveData.UITheme or 1
 SetUITheme(SaveData.UITheme)
 
-local CracktroFrameText = "Uhhhhhh Reanimate V" .. UhhhhhhVersion
+local CracktroFrameText = TLDName .. " V" .. UhhhhhhVersion
 local UIMainWindow, WindowContent do
 	UIMainWindow = Util.Instance("Frame", UIMainFrame)
 	UIMainWindow.Active = true
 	UIMainWindow.AnchorPoint = Vector2.new(0.5, 0.5)
 	UIMainWindow.Position = UDim2.new(0.5, 0, 0.5, 0)
-	UIMainWindow.Size = UDim2.new(0, 360, 0, 240)
+	UIMainWindow.Size = UDim2.new(0, 360, 0, 268)
 	UIMainWindow.BackgroundTransparency = 0
 	UIMainWindow.BackgroundColor3 = Color3.new(1, 1, 1)
 	UIMainWindow.BorderSizePixel = 0
@@ -1743,7 +1754,7 @@ local UIMainWindow, WindowContent do
 	TopBarText.TextColor3 = Color3.new(1, 1, 1)
 	TopBarText.TextSize = 20
 	TopBarText.TextXAlignment = Enum.TextXAlignment.Left
-	TopBarText.Text = "Uhhhhhh Reanimate | v" .. UhhhhhhVersion
+	TopBarText.Text = TLDName .. " | v" .. UhhhhhhVersion
 	TopBarText.RichText = true
 	RegisterTextLabel(TopBarText)
 	Util.ForceTextSize(TopBarText)
@@ -1821,7 +1832,7 @@ local UIMainWindow, WindowContent do
 		TopBarText.Text = quotes[math.random(1, #quotes)]
 		if not aprilfools then
 			task.delay(2, function()
-				TopBarText.Text = "Uhhhhhh Reanimate | v" .. UhhhhhhVersion
+				TopBarText.Text = TLDName .. " | v" .. UhhhhhhVersion
 			end)
 		end
 	end
@@ -1858,8 +1869,9 @@ local UIMainWindow, WindowContent do
 	end
 	
 	WindowContent = Util.Instance("Frame", UIMainWindow)
-	WindowContent.Position = UDim2.new(0, 0, 0, 30)
-	WindowContent.Size = UDim2.new(1, 0, 1, -35)
+	-- 30px top bar + 22px tab strip, so the tabs never cover page content
+	WindowContent.Position = UDim2.new(0, 0, 0, 52)
+	WindowContent.Size = UDim2.new(1, 0, 1, -57)
 	WindowContent.BackgroundTransparency = 1
 	WindowContent.ClipsDescendants = true
 	WindowContent.ZIndex = 0
@@ -1903,7 +1915,7 @@ local UIMainWindow, WindowContent do
 			SaveData.WindowClosedPosition = {MainWindowPosClose.X.Scale, MainWindowPosClose.X.Offset, MainWindowPosClose.Y.Scale, MainWindowPosClose.Y.Offset}
 			TweenService:Create(UIMainWindow, TweenInfo.new(0.5, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
 				Position = MainWindowPosOpen,
-				Size = UDim2.fromOffset(360, 240)
+				Size = UDim2.fromOffset(360, 268)
 			}):Play()
 			TweenService:Create(TopBarClose.A, TweenInfo.new(0.5, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
 				Rotation = 0
@@ -1950,11 +1962,43 @@ local UIMainWindow, WindowContent do
 			end
 		end
 	end)
+	local function SnapWindowToCorner()
+		if SaveData.WindowCornerSnap == false then return end
+		local screen = Util.GetScreenSize()
+		local pos = Util.UDim2ToVector2Scale(UIMainWindow.Position)
+		local dowsize = Util.UDim2ToVector2Offset(UIMainWindow.Size)
+		local insetx = 8 / screen.X
+		local insety = 8 / screen.Y
+		local halfx = dowsize.X * 0.5 / screen.X
+		local halfy = dowsize.Y * 0.5 / screen.Y
+		local corners = {
+			Vector2.new(halfx + insetx, halfy + insety),
+			Vector2.new(1 - halfx - insetx, halfy + insety),
+			Vector2.new(halfx + insetx, 1 - halfy - insety),
+			Vector2.new(1 - halfx - insetx, 1 - halfy - insety),
+		}
+		local best = nil
+		local bestdist = math.huge
+		for _, corner in corners do
+			local d = (corner - pos).Magnitude
+			if d < bestdist then
+				best = corner
+				bestdist = d
+			end
+		end
+		-- only snap when the window was actually dropped near a corner
+		if best and bestdist < 0.2 then
+			TweenService:Create(UIMainWindow, TweenInfo.new(0.2, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+				Position = Util.Vector2ToUDim2Scale(best),
+			}):Play()
+		end
+	end
 	UserInputService.InputEnded:Connect(function(input)
 		if dragref and dragref == input then
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				WindowContent.Interactable = true
 				dragref = nil
+				SnapWindowToCorner()
 			end
 		end
 	end)
@@ -2151,7 +2195,7 @@ do -- homepage
 	text0.Position = UDim2.new(0.5, 0, 1, -17)
 	text0.ZIndex = 3
 	text0.Parent = CracktroFrame
-	local text1 = Util.MakeText("Made by STEVETHEREALONE :" .. (math.random() < 0.333 and "3" or (math.random() < 0.5 and "D" or "P")))
+	local text1 = Util.MakeText(TLDShort .. " MOD BY " .. TLDMaintainer)
 	text1.AnchorPoint = Vector2.new(0.5, 1)
 	text1.Position = UDim2.new(0.5, 0, 1, -17)
 	text1.ZIndex = 3
@@ -2171,7 +2215,7 @@ do -- homepage
 		"A great " .. os.date("%A") .. " today, eh?",
 		"Hello, " .. Player.Name .. ".",
 		"What makes you play at " .. os.date("%I %p") .. "?",
-		"You are going to love Uhhhhhh, I just know it.",
+		"You are going to love " .. TLDShort .. ", I just know it.",
 		"This script is very \"verbose\".",
 		"Written mostly on a mobile phone.",
 		"I am pretty new in this community! :D",
@@ -3203,8 +3247,180 @@ function UI.CreateItemListItem(parent)
 	return ListBox
 end
 
-local MainPage = UI.CreatePage()
+--[[ Tab strip
+Pages used to be opened from a stack of buttons on the main page and each one
+slid in from the right. Now there is a tab strip that docks itself to the
+window's top-right corner: it is right-anchored, auto sized and grows leftwards,
+so it follows the window wherever it is dragged or resized instead of sitting
+in a fixed screen position. Page content moved down to make room for it.
+]]
+local MainPage
+UI.Tabs = {}
+UI.TabsByName = {}
+UI.ActiveTab = nil
+local TabStrip, TabStripScroll do
+	TabStrip = Util.Instance("Frame", UIMainWindow)
+	TabStrip.Name = "TLD_TabStrip"
+	TabStrip.AnchorPoint = Vector2.new(1, 0)
+	TabStrip.Position = UDim2.new(1, -4, 0, 31)
+	TabStrip.Size = UDim2.new(0, 0, 0, 20)
+	TabStrip.BackgroundTransparency = 1
+	TabStrip.ClipsDescendants = true
+	TabStrip.ZIndex = 3
+
+	TabStripScroll = Util.Instance("ScrollingFrame", TabStrip)
+	TabStripScroll.Name = "Tabs"
+	TabStripScroll.AnchorPoint = Vector2.new(1, 0)
+	TabStripScroll.Position = UDim2.new(1, 0, 0, 0)
+	TabStripScroll.Size = UDim2.new(0, 0, 1, 0)
+	TabStripScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	TabStripScroll.BackgroundTransparency = 1
+	TabStripScroll.BorderSizePixel = 0
+	TabStripScroll.ScrollBarThickness = 0
+	TabStripScroll.ScrollingDirection = Enum.ScrollingDirection.X
+	TabStripScroll.ScrollingEnabled = true
+	TabStripScroll.ClipsDescendants = true
+	TabStripScroll.ZIndex = 3
+	local tablist = Util.Instance("UIListLayout", TabStripScroll)
+	tablist.FillDirection = Enum.FillDirection.Horizontal
+	tablist.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	tablist.VerticalAlignment = Enum.VerticalAlignment.Center
+	tablist.Padding = UDim.new(0, 2)
+	tablist.SortOrder = Enum.SortOrder.LayoutOrder
+end
+UI.TabStrip = TabStrip
+
+-- the strip rides along with the window, including the collapsed state
+AddToRenderStep(function()
+	TabStrip.Visible = WindowContent.Visible and UIMainWindow.Size.X.Offset > 200
+end, TabStrip)
+
+-- tabs are laid out by hand: the strip hugs the window's top-right corner and
+-- only grows as far left as it has to, scrolling once it runs out of room
+function UI.LayoutTabs()
+	local total = 0
+	for _, tab in UI.Tabs do
+		total += tab.Button.Size.X.Offset + 2
+	end
+	local maxwidth = 344
+	local width = math.min(total, maxwidth)
+	TabStrip.Size = UDim2.new(0, width, 0, 20)
+	TabStripScroll.Size = UDim2.new(0, width, 1, 0)
+	TabStripScroll.CanvasSize = UDim2.new(0, math.max(total, width), 0, 0)
+end
+
+function UI.CreateTab(name, handler)
+	local existing = UI.TabsByName[name]
+	if existing then
+		return existing.Button
+	end
+	local button = Util.Instance("TextButton", TabStripScroll)
+	button.Name = "Tab_" .. name
+	button.AutoButtonColor = false
+	button.BorderSizePixel = 1
+	button.Font = Enum.Font.Code
+	button.TextSize = 9
+	button.Text = name
+	button.TextWrapped = false
+	button.ZIndex = 4
+	button.LayoutOrder = #UI.Tabs + 1
+	local width = TextService:GetTextSize(name, 9, Enum.Font.Code, Vector2.new(1000, 100)).X
+	button.Size = UDim2.new(0, math.ceil(width) + 8, 0, 16)
+	local tab = {
+		Name = name,
+		Button = button,
+		Page = nil,
+	}
+	table.insert(UI.Tabs, tab)
+	UI.TabsByName[name] = tab
+	UI.LayoutTabs()
+	AddToRenderStep(function(t)
+		local accent = GetUIColor(t)
+		local bg = GetUIBGColor(t)
+		button.BorderColor3 = accent
+		if UI.ActiveTab == tab then
+			button.BackgroundColor3 = accent
+			button.TextColor3 = bg
+			button.BackgroundTransparency = 0
+			button.TextTransparency = 0
+		else
+			button.BackgroundColor3 = bg
+			button.TextColor3 = accent
+			button.BackgroundTransparency = 0.45
+			button.TextTransparency = 0.1
+		end
+	end, button)
+	button.Activated:Connect(function()
+		if not IsUhhhhhhFullyLoaded then return end
+		UI.ActiveTab = tab
+		handler()
+		UI.CloseOtherTabPages(tab)
+	end)
+	return button
+end
+
+-- every page lives directly under WindowContent, so closing "everything that
+-- isn't this page" also catches sub-pages that were never turned into a tab
+local function SlidePageOut(page)
+	page.Interactable = false
+	local tween = TweenService:Create(page, TweenInfo.new(0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0.5, 360, 0.5, 0),
+	})
+	tween:Play()
+	tween.Completed:Connect(function()
+		page.Visible = false
+	end)
+end
+UI.SlidePageOut = SlidePageOut
+
+function UI.CloseOtherTabPages(keep)
+	local keeppage = keep and keep.Page
+	for _, page in WindowContent:GetChildren() do
+		if page ~= MainPage and page ~= keeppage and page:IsA("ScrollingFrame") and page.Visible then
+			SlidePageOut(page)
+		end
+	end
+end
+
+function UI.RegisterTabPage(name, page)
+	local tab = UI.TabsByName[name]
+	if not tab then return end
+	tab.Page = page
+end
+
+function UI.ShowHome()
+	UI.ActiveTab = UI.TabsByName.Home
+	for _, page in WindowContent:GetChildren() do
+		if page ~= MainPage and page:IsA("ScrollingFrame") and page.Visible then
+			SlidePageOut(page)
+		end
+	end
+	MainPage.Interactable = true
+end
+
+-- the pages' own back buttons do the closing, so the highlight is read back
+-- from where the pages actually are instead of being tracked by hand
+task.spawn(function()
+	while TabStrip.Parent do
+		task.wait(0.2)
+		local found = nil
+		for _, tab in UI.Tabs do
+			local page = tab.Page
+			if page and page ~= MainPage and page.Visible and math.abs(page.Position.X.Offset) < 2 then
+				found = tab
+				break
+			end
+		end
+		UI.ActiveTab = found or UI.TabsByName.Home
+	end
+end)
+
+MainPage = UI.CreatePage()
 MainPage.Interactable = false
+UI.CreateTab("Home", function()
+	UI.ShowHome()
+end)
+UI.ActiveTab = UI.TabsByName.Home
 CracktroFrame.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		if _totalrendertime < 1 or not IsUhhhhhhFullyLoaded then return end
@@ -3538,7 +3754,7 @@ task.spawn(function()
 	end)
 	switchart()
 end)
-UI.CreateText(MainPage, `Reanimate V{UhhhhhhVersion}, By STEVE :D`, 15, Enum.TextXAlignment.Right)
+UI.CreateText(MainPage, `{TLDName} V{UhhhhhhVersion}, a mod of Uhhhhhh by STEVE :D`, 15, Enum.TextXAlignment.Right)
 UI.CreateSeparator(MainPage)
 UI.CreateButton(MainPage, " &lt; Back to cool scene", 20).Activated:Connect(function()
 	CracktroFrame.Interactable = false
@@ -3592,6 +3808,10 @@ UI.CreateSeparator(MainPage)
 local MusicName = UI.CreateText(MainPage, "", 15, Enum.TextXAlignment.Center)
 UI.CreateButton(MainPage, "Random UI Music", 20).Activated:Connect(function()
 	MusicPlayer.PlayMusic()
+end)
+local CornerSnapLever = UI.CreateSwitch(MainPage, "Snap the window to the nearest corner when dropped", SaveData.WindowCornerSnap ~= false)
+CornerSnapLever.Changed:Connect(function(val)
+	SaveData.WindowCornerSnap = val
 end)
 local _musicnames = {"-- Choose --"}
 for i=1, #MusicPlayer.Database do
@@ -3741,7 +3961,7 @@ end)
 
 local function CreateHumanoidCharacter()
 	local char = Util.Instance("Model")
-	char.Name = "(C) Uhhhhhh V" .. UhhhhhhVersion
+	char.Name = "(C) " .. TLDShort .. " V" .. UhhhhhhVersion
 
 	local god = Util.Instance("ForceField", char)
 	god.Name = "heyy!! :33"
@@ -3892,6 +4112,8 @@ SaveData.PlaceholderTransparency = SaveData.PlaceholderTransparency or 0.5
 local _G_Uhhhhhh = {}
 -- jjsloit didnt have _G, just making sure if 100% unc execs dont have this even
 pcall(function() _G.Uhhhhhh = _G_Uhhhhhh end)
+-- TLD alias; both names point at the same table so existing modules keep working
+pcall(function() _G.TLD = _G_Uhhhhhh end)
 _G_Uhhhhhh.BindableEvent = Util.Instance("BindableEvent") -- not used 3:
 
 local Reanimate = {
@@ -5974,6 +6196,268 @@ function HatReanimator.Config(parent)
 		--HatReanimator.Status.Permadeath = "Fired CDSB Signal!"
 	end)
 end
+--[[ Hat map packs
+The hat map used to be one file (BuiltinModules/d_hatsmap.lua). Now every pack
+in UhhhhhhReanim/HatMaps/ is loaded next to it, and the enabled packs are
+merged in this order: Core first, then user packs by filename.
+
+Two entries fight when they can match the same hat - same mesh, and either
+texture empty (empty means "any texture" in AssetIdMatch) or equal - but give
+it a different rig, or when they share a hat name with a different offset.
+The earlier entry still wins at runtime, so behaviour stays deterministic; the
+losing side is reported instead of silently doing nothing.
+]]
+local HatMapPackFolder = "UhhhhhhReanim/HatMaps"
+pcall(makefolder, HatMapPackFolder)
+local HatMapPackList = {}
+local HatMapConflicts = {}
+local HatMapPackInfo = {
+	Packs = 0,
+	Enabled = 0,
+	Mesh = 0,
+	Names = 0,
+	Accessories = 0,
+	Conflicts = 0,
+	Errors = 0,
+	Summary = "no hat map loaded yet",
+}
+
+local function HatMapPackLoad(path)
+	local ok, src = pcall(readfile, path)
+	if not ok or type(src) ~= "string" or #src == 0 then
+		return nil, "unreadable"
+	end
+	local chunk, err = loadstring(src, "=hatmappack")
+	if not chunk then
+		return nil, "syntax: " .. tostring(err)
+	end
+	local okRun, mesh, names, acc = pcall(chunk)
+	if not okRun then
+		return nil, "runtime: " .. tostring(mesh)
+	end
+	if type(mesh) ~= "table" or type(names) ~= "table" or type(acc) ~= "table" then
+		return nil, "must return mesh, names, accessories"
+	end
+	return {Mesh = mesh, Names = names, Acc = acc}
+end
+
+local function HatMapPackDiscover()
+	local packs = {
+		{
+			Id = "core",
+			Name = "Core (STEVE)",
+			Path = "UhhhhhhReanim/BuiltinModules/d_hatsmap.lua",
+			Builtin = true,
+		},
+	}
+	local ok, files = pcall(listfiles, HatMapPackFolder)
+	if ok and type(files) == "table" then
+		local userpacks = {}
+		for _, path in files do
+			if isfile(path) and path:sub(-4):lower() == ".lua" then
+				local name = path:match("([^/\\]+)%.lua$") or path
+				table.insert(userpacks, {
+					Id = "file:" .. path,
+					Name = name,
+					Path = path,
+				})
+			end
+		end
+		table.sort(userpacks, function(a, b)
+			return a.Name:lower() < b.Name:lower()
+		end)
+		for _, pack in userpacks do
+			table.insert(packs, pack)
+		end
+	end
+	return packs
+end
+
+local function HatMapIdsOverlap(meshA, texA, meshB, texB)
+	if tostring(meshA or "") ~= tostring(meshB or "") then
+		return false
+	end
+	local ta, tb = tostring(texA or ""), tostring(texB or "")
+	if #ta == 0 or #tb == 0 then
+		return true
+	end
+	return ta == tb
+end
+local function HatMapIdsExact(meshA, texA, meshB, texB)
+	return tostring(meshA or "") == tostring(meshB or "")
+		and tostring(texA or "") == tostring(texB or "")
+end
+local function HatMapCFramesEqual(a, b)
+	if a == nil and b == nil then return true end
+	if a == nil or b == nil then return false end
+	local ok, eq = pcall(function() return a == b end)
+	return ok and eq
+end
+local function HatMapAttachmentsEqual(a, b)
+	if a == nil and b == nil then return true end
+	if a == nil or b == nil then return false end
+	local ok, eq = pcall(function()
+		local ka, kb = 0, 0
+		for _ in a do ka += 1 end
+		for _ in b do kb += 1 end
+		if ka ~= kb then return false end
+		for key, val in a do
+			if not HatMapCFramesEqual(val, b[key]) then return false end
+		end
+		return true
+	end)
+	return ok and eq
+end
+local function HatMapMeshEntrySame(a, b)
+	return a.For == b.For
+		and HatMapCFramesEqual(a.Offset, b.Offset)
+		and HatMapAttachmentsEqual(a.Attachments, b.Attachments)
+end
+local function HatMapNameEntrySame(a, b)
+	return a.For == b.For
+		and HatMapCFramesEqual(a.Offset, b.Offset)
+		and HatMapAttachmentsEqual(a.Attachments, b.Attachments)
+end
+local function HatMapAccEntrySame(a, b)
+	return a.Limb == b.Limb
+		and a.Group == b.Group
+		and HatMapCFramesEqual(a.C0, b.C0)
+		and HatMapCFramesEqual(a.C1, b.C1)
+		and HatMapAttachmentsEqual(a.Attachments, b.Attachments)
+end
+
+local function HatMapPackMerge(packs)
+	local mergedMesh, mergedNames, mergedAcc = {}, {}, {}
+	local placed = {mesh = {}, names = {}, acc = {}}
+	local conflictCount = 0
+
+	local function recordConflict(kind, key, winner, loser)
+		conflictCount += 1
+		if conflictCount > 200 then return end
+		table.insert(HatMapConflicts, {
+			Kind = kind,
+			Key = key,
+			Winner = winner,
+			Loser = loser,
+		})
+	end
+
+	-- mesh and accessory entries match by asset id, empty texture = any texture
+	local function mergeById(kind, list, pack, sameFn)
+		local out = placed[kind]
+		for _, entry in list do
+			local clash = nil
+			for _, other in out do
+				if HatMapIdsOverlap(entry.MeshId, entry.TextureId, other.Entry.MeshId, other.Entry.TextureId) then
+					clash = other
+					break
+				end
+			end
+			if not clash then
+				table.insert(out, {Entry = entry, Pack = pack.Name})
+			else
+				local exact = HatMapIdsExact(entry.MeshId, entry.TextureId, clash.Entry.MeshId, clash.Entry.TextureId)
+				if exact and sameFn(entry, clash.Entry) then
+					-- both packs agree on this hat, one copy is enough
+				else
+					recordConflict(kind, tostring(entry.MeshId) .. ":" .. tostring(entry.TextureId), clash.Pack, pack.Name)
+					if not exact then
+						-- a wildcard entry and a specific entry can both stay; the
+						-- earlier one still wins for the ids they share
+						table.insert(out, {Entry = entry, Pack = pack.Name})
+					end
+				end
+			end
+		end
+	end
+
+	local function mergeByName(list, pack)
+		local out = placed.names
+		for _, entry in list do
+			local key = tostring(entry.Match or ""):lower()
+			local clash = nil
+			for _, other in out do
+				if tostring(other.Entry.Match or ""):lower() == key then
+					clash = other
+					break
+				end
+			end
+			if not clash then
+				table.insert(out, {Entry = entry, Pack = pack.Name})
+			elseif not HatMapNameEntrySame(entry, clash.Entry) then
+				recordConflict("names", key, clash.Pack, pack.Name)
+			end
+		end
+	end
+
+	for _, pack in packs do
+		if pack.Enabled and pack.Data then
+			mergeById("mesh", pack.Data.Mesh, pack, HatMapMeshEntrySame)
+			mergeByName(pack.Data.Names, pack)
+			mergeById("acc", pack.Data.Acc, pack, HatMapAccEntrySame)
+		end
+	end
+	for _, record in placed.mesh do
+		table.insert(mergedMesh, record.Entry)
+	end
+	for _, record in placed.names do
+		table.insert(mergedNames, record.Entry)
+	end
+	for _, record in placed.acc do
+		table.insert(mergedAcc, record.Entry)
+	end
+	return mergedMesh, mergedNames, mergedAcc
+end
+
+local function HatMapPacksReload()
+	SaveData.HatMapPacks = type(SaveData.HatMapPacks) == "table" and SaveData.HatMapPacks or {}
+	local packs = HatMapPackDiscover()
+	table.clear(HatMapPackList)
+	table.clear(HatMapConflicts)
+	local errors = 0
+	for _, pack in packs do
+		local enabled = SaveData.HatMapPacks[pack.Id]
+		pack.Enabled = enabled == nil and true or not not enabled
+		local data, err = HatMapPackLoad(pack.Path)
+		pack.Data = data
+		pack.Error = err
+		if not data then
+			errors += 1
+		end
+		table.insert(HatMapPackList, pack)
+	end
+	local mergedMesh, mergedNames, mergedAcc = HatMapPackMerge(HatMapPackList)
+	local enabledCount = 0
+	for _, pack in HatMapPackList do
+		if pack.Enabled and pack.Data then
+			enabledCount += 1
+		end
+	end
+	HatMapPackInfo.Packs = #HatMapPackList
+	HatMapPackInfo.Enabled = enabledCount
+	HatMapPackInfo.Mesh = #mergedMesh
+	HatMapPackInfo.Names = #mergedNames
+	HatMapPackInfo.Accessories = #mergedAcc
+	HatMapPackInfo.Conflicts = #HatMapConflicts
+	HatMapPackInfo.Errors = errors
+	local summary = "Hat map: " .. #mergedMesh .. " mesh, " .. #mergedNames .. " name, " .. #mergedAcc .. " accessory entries"
+	summary ..= "\nPacks: " .. enabledCount .. "/" .. #HatMapPackList .. " enabled"
+	if #HatMapConflicts > 0 then
+		summary ..= "\nConflicts: " .. #HatMapConflicts .. " (the earlier pack wins)"
+	end
+	if errors > 0 then
+		summary ..= "\n" .. errors .. " pack(s) failed to load, see Hat Maps"
+	end
+	HatMapPackInfo.Summary = summary
+	return mergedMesh, mergedNames, mergedAcc
+end
+
+-- exposed for the Hat Maps tab, works even before the first * Reanimate *
+HatReanimator.ReloadHatMapPacks = HatMapPacksReload
+HatReanimator.HatMapPackList = HatMapPackList
+HatReanimator.HatMapPackInfo = HatMapPackInfo
+HatReanimator.HatMapConflicts = HatMapConflicts
+HatReanimator.HatMapPackFolder = HatMapPackFolder
 HatReanimator.GetHatMap = function() end
 HatReanimator.GetHatCFrameMeshAndTexture = function() end
 HatReanimator.GetAttachmentCFrame = function() end
@@ -6002,7 +6486,7 @@ function HatReanimator.Start()
 		FaceCenterAttachment = {"Head", CFrame.new(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1)},
 	}
 
-	local HatMeshDatabase, HatNameDatabase, HatKnownAccessoriesDatabase = loadstring(readfile("UhhhhhhReanim/BuiltinModules/d_hatsmap.lua"))()
+	local HatMeshDatabase, HatNameDatabase, HatKnownAccessoriesDatabase = HatMapPacksReload()
 
 	local function GetTools()
 		local tools = {}
@@ -6170,7 +6654,7 @@ function HatReanimator.Start()
 			p.CanTouch = false
 			p.CanQuery = false
 			p.Transparency = 0.75
-			p.Name = "(C) Uhhhhhh V" .. UhhhhhhVersion .. " :: HAT PLACEHOLDER"
+			p.Name = "(C) " .. TLDShort .. " V" .. UhhhhhhVersion .. " :: HAT PLACEHOLDER"
 			for _,v in p:GetDescendants() do
 				if v:IsA("LuaSourceContainer") then
 					v:Destroy()
@@ -8778,7 +9262,8 @@ MovesetsPage.ZIndex = 1
 MovesetsPage.Position = UDim2.new(0.5, 360, 0.5, 0)
 MovesetsPage.Interactable = false
 MovesetsPage.Visible = false
-UI.CreateButton(MainPage, "Movesets &gt;", 20).Activated:Connect(function()
+UI.CreateTab("Moves", function()
+	UI.RegisterTabPage("Moves", MovesetsPage)
 	MovesetsPage.Interactable = false
 	MovesetsPage.Visible = true
 	MainPage.Interactable = false
@@ -8808,7 +9293,8 @@ DancesPage.ZIndex = 1
 DancesPage.Position = UDim2.new(0.5, 360, 0.5, 0)
 DancesPage.Interactable = false
 DancesPage.Visible = false
-UI.CreateButton(MainPage, "Dances &gt;", 20).Activated:Connect(function()
+UI.CreateTab("Dances", function()
+	UI.RegisterTabPage("Dances", DancesPage)
 	DancesPage.Interactable = false
 	DancesPage.Visible = true
 	MainPage.Interactable = false
@@ -8838,7 +9324,8 @@ KeybindsPage.ZIndex = 1
 KeybindsPage.Position = UDim2.new(0.5, 360, 0.5, 0)
 KeybindsPage.Interactable = false
 KeybindsPage.Visible = false
-UI.CreateButton(MainPage, "Dance Keybinds &gt;", 20).Activated:Connect(function()
+UI.CreateTab("Keys", function()
+	UI.RegisterTabPage("Keys", KeybindsPage)
 	KeybindsPage.Interactable = false
 	KeybindsPage.Visible = true
 	MainPage.Interactable = false
@@ -8868,7 +9355,8 @@ MarketPage.ZIndex = 1
 MarketPage.Position = UDim2.new(0.5, 360, 0.5, 0)
 MarketPage.Interactable = false
 MarketPage.Visible = false
-UI.CreateButton(MainPage, (math.random() < 0.5 and "Store" or "Marketplace") .. " &gt;", 20).Activated:Connect(function()
+UI.CreateTab("Shop", function()
+	UI.RegisterTabPage("Shop", MarketPage)
 	MarketPage.Interactable = false
 	MarketPage.Visible = true
 	MainPage.Interactable = false
@@ -9512,7 +10000,8 @@ CreditsPage.ZIndex = 1
 CreditsPage.Position = UDim2.new(0.5, 360, 0.5, 0)
 CreditsPage.Interactable = false
 CreditsPage.Visible = false
-UI.CreateButton(MainPage, "Credits", 15).Activated:Connect(function()
+UI.CreateTab("Credits", function()
+	UI.RegisterTabPage("Credits", CreditsPage)
 	CreditsPage.Interactable = false
 	CreditsPage.Visible = true
 	MainPage.Interactable = false
@@ -9536,9 +10025,20 @@ UI.CreateButton(CreditsPage, "&lt; Hurry back", 20).Activated:Connect(function()
 		CreditsPage.Visible = false
 	end)
 end)
+UI.CreateSeparator(CreditsPage)
+UI.CreateText(CreditsPage, "<b>" .. TLDName .. " (" .. TLDShort .. ")</b>", 20, Enum.TextXAlignment.Center)
+UI.CreateText(CreditsPage, "mod maintained by " .. TLDMaintainer, 13, Enum.TextXAlignment.Center)
+UI.CreateText(CreditsPage, "this is a mod of " .. TLDOrigin, 13, Enum.TextXAlignment.Center)
+UI.CreateText(CreditsPage, "nothing below is mine, all of it is theirs:", 11, Enum.TextXAlignment.Center)
+UI.CreateText(CreditsPage, "code: STEVETHEREALONE  |  patches: BoredGal", 12, Enum.TextXAlignment.Center)
+UI.CreateText(CreditsPage, "gfx: STEVETHEREALONE, AALib, a few ASCII generators", 12, Enum.TextXAlignment.Center)
+UI.CreateText(CreditsPage, "ui music: Dubmood, 4MAT, MASTER BOOT RECORD, Zabutom, Ogge, Hoster's FR", 12, Enum.TextXAlignment.Center)
+UI.CreateText(CreditsPage, "greetings: qpmbsjbvt, myworld (-netless), Awes955 (showcases)", 12, Enum.TextXAlignment.Center)
+UI.CreateText(CreditsPage, "ui assets served from STEVE's repo, anims as credited in THIRD_PARTY", 11, Enum.TextXAlignment.Center)
+UI.CreateSeparator(CreditsPage)
 local UhhhhhhFire = UI.CreateText(CreditsPage, "", 12, Enum.TextXAlignment.Center)
 Util.ForceTextSize(UhhhhhhFire)
-UI.CreateText(CreditsPage, "Reanimate by STEVE :D", 15, Enum.TextXAlignment.Right)
+UI.CreateText(CreditsPage, "Original Uhhhhhh Reanimate by STEVE :D", 15, Enum.TextXAlignment.Right)
 local UhhhhhhFiret = UI.CreateSlider(CreditsPage, "Transparency", 0.25, 0, 1, 0)
 local UhhhhhhFirep = {}
 for i=1, 64 do
@@ -9774,12 +10274,119 @@ UI.CreateText(CreditsPage, "<font color=\"#4444FF\">[ Discord invite ]</font>", 
 		})
 	end
 end)
+local HatMapsPage
+local RefreshHatMapsPage
+HatMapsPage = UI.CreatePage()
+HatMapsPage.ZIndex = 1
+HatMapsPage.Position = UDim2.new(0.5, 360, 0.5, 0)
+HatMapsPage.Interactable = false
+HatMapsPage.Visible = false
+UI.CreateTab("Maps", function()
+	UI.RegisterTabPage("Maps", HatMapsPage)
+	RefreshHatMapsPage()
+	HatMapsPage.Interactable = false
+	HatMapsPage.Visible = true
+	MainPage.Interactable = false
+	local tween = TweenService:Create(HatMapsPage, TweenInfo.new(0.5, Enum.EasingStyle.Cubic, Enum.EasingDirection.In), {
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+	})
+	tween:Play()
+	tween.Completed:Connect(function()
+		HatMapsPage.Interactable = true
+	end)
+end)
+UI.CreateButton(HatMapsPage, "&lt; Hurry back", 20).Activated:Connect(function()
+	HatMapsPage.Interactable = false
+	HatMapsPage.Visible = true
+	MainPage.Interactable = false
+	local tween = TweenService:Create(HatMapsPage, TweenInfo.new(0.5, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0.5, 360, 0.5, 0),
+	})
+	tween:Play()
+	tween.Completed:Connect(function()
+		MainPage.Interactable = true
+		HatMapsPage.Visible = false
+	end)
+end)
+UI.CreateText(HatMapsPage, "<b>Hat map packs</b>", 18, Enum.TextXAlignment.Center)
+UI.CreateText(HatMapsPage, "enabled packs are merged in this order: Core first, then the files in UhhhhhhReanim/HatMaps by filename", 11, Enum.TextXAlignment.Center)
+local HatMapStatusText = UI.CreateText(HatMapsPage, "", 12, Enum.TextXAlignment.Left)
+local HatMapPacksFrame = Util.Instance("Frame", HatMapsPage)
+HatMapPacksFrame.Name = "PackList"
+HatMapPacksFrame.Size = UDim2.new(1, -10, 0, 0)
+HatMapPacksFrame.Position = UDim2.new(0, 5, 0, 0)
+HatMapPacksFrame.BackgroundTransparency = 1
+HatMapPacksFrame.AutomaticSize = Enum.AutomaticSize.Y
+local hatmaplist = Util.Instance("UIListLayout", HatMapPacksFrame)
+hatmaplist.FillDirection = Enum.FillDirection.Vertical
+hatmaplist.HorizontalAlignment = Enum.HorizontalAlignment.Center
+hatmaplist.VerticalAlignment = Enum.VerticalAlignment.Top
+hatmaplist.SortOrder = Enum.SortOrder.LayoutOrder
+Util.LinkDestroyI2I(hatmaplist, HatMapsPage)
+
+local function UpdateHatMapStatus()
+	local text = HatMapPackInfo.Summary
+	if #HatMapConflicts > 0 then
+		text ..= "\n\nclashing ids:"
+		for i = 1, math.min(#HatMapConflicts, 8) do
+			local conflict = HatMapConflicts[i]
+			text ..= "\n" .. conflict.Kind .. " " .. conflict.Key .. ": " .. conflict.Winner .. " beats " .. conflict.Loser
+		end
+		if #HatMapConflicts > 8 then
+			text ..= "\n... and " .. (#HatMapConflicts - 8) .. " more"
+		end
+	end
+	HatMapStatusText.Text = text
+end
+RefreshHatMapsPage = function()
+	if not HatReanimator.ReloadHatMapPacks then return end
+	HatReanimator.ReloadHatMapPacks()
+	UpdateHatMapStatus()
+	for _, child in HatMapPacksFrame:GetChildren() do
+		if child:IsA("Frame") and child.Name == "Switch" then
+			child:Destroy()
+		end
+	end
+	for _, pack in HatMapPackList do
+		local label = pack.Name
+		if pack.Builtin then
+			label ..= " [core]"
+		end
+		if pack.Error then
+			label ..= "  ! " .. pack.Error
+		end
+		local lever = UI.CreateSwitch(HatMapPacksFrame, label, pack.Enabled)
+		lever.Parent.Name = "Switch"
+		lever.Changed:Connect(function(val)
+			SaveData.HatMapPacks = type(SaveData.HatMapPacks) == "table" and SaveData.HatMapPacks or {}
+			SaveData.HatMapPacks[pack.Id] = val
+			pack.Enabled = val
+			HatReanimator.RebuildRequired = true
+			HatReanimator.ReloadHatMapPacks()
+			UpdateHatMapStatus()
+		end)
+	end
+end
+UI.CreateButton(HatMapsPage, "Rescan packs folder", 15).Activated:Connect(function()
+	RefreshHatMapsPage()
+	Util.Notify("Hat map packs reloaded, reanimate again to apply")
+end)
+UI.CreateButton(HatMapsPage, "Rebuild hat map now", 15).Activated:Connect(function()
+	HatReanimator.RebuildRequired = true
+	Util.Notify("Hat map rebuild queued, hit * Reanimate * to apply")
+end)
+UI.CreateText(HatMapsPage, "a pack is any .lua file that returns mesh, names, accessories exactly like d_hatsmap.lua. the folder is " .. HatMapPackFolder, 10, Enum.TextXAlignment.Center)
+UI.CreateSeparator(HatMapsPage)
+-- built after the page has been laid out once, so the switches size right
+task.defer(RefreshHatMapsPage)
+
 local ChangelogsPage = UI.CreatePage()
 ChangelogsPage.ZIndex = 1
 ChangelogsPage.Position = UDim2.new(0.5, 360, 0.5, 0)
 ChangelogsPage.Interactable = false
 ChangelogsPage.Visible = false
-UI.CreateButton(MainPage, "Changelogs", 15).Activated:Connect(function()
+UI.CreateTab("Logs", function()
+	UI.RegisterTabPage("Logs", ChangelogsPage)
 	ChangelogsPage.Interactable = false
 	ChangelogsPage.Visible = true
 	MainPage.Interactable = false
@@ -9827,7 +10434,8 @@ InitLogsPage.ZIndex = 1
 InitLogsPage.Position = UDim2.new(0.5, 360, 0.5, 0)
 InitLogsPage.Interactable = false
 InitLogsPage.Visible = false
-UI.CreateButton(MainPage, "Init Logs", 15).Activated:Connect(function()
+UI.CreateTab("Init", function()
+	UI.RegisterTabPage("Init", InitLogsPage)
 	InitLogsPage.Interactable = false
 	InitLogsPage.Visible = true
 	MainPage.Interactable = false
