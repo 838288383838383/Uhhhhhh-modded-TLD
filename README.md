@@ -175,6 +175,29 @@ Executor's workspace/
 | | .nomedia - Created for android users
 ```
 
+## Intros
+Uhhhhhh picks an intro on load. The picker next to **Skip Intro** holds `Random`
+(default) plus every sequence by name: `Classic` (the triforce scrolltext),
+`Warp`, `Grid`, `Rain`, `Mosaic` and `Pulse`. Each sequence uses a different UI
+track; the choice is saved in `tree.ehehetilde` as `IntroMode` (1 = Random).
+A click, tap, space or enter skips the intro. The intro track is waited on for at
+most 8 seconds, so a failed download or a slow executor cannot wedge the load.
+
+## Camera
+The custom camera has three modes, picked from the **Camera** dropdown on the
+Reanimate page:
+
+| Mode | Behaviour |
+| --- | --- |
+| `Auto` (default) | Writes `Camera.CFrame` only while the game leaves the camera on `CameraType.Custom` and our previous write survived a frame. A cutscene, lock-on rig or any script bound after our render step takes the camera back; we follow it and adopt its CFrame when it lets go. |
+| `Force` | Writes every frame, the pre-1.1.0 behaviour. |
+| `Off` | Never writes; the game camera stays in charge and only the body moves. |
+
+`FieldOfView` is not pinned every frame any more, and stopping the reanimator
+restores the game's `FieldOfView`, `FieldOfViewMode`, `CameraType` and
+`CameraSubject`. Use `Force` only for games where the stock camera is known to
+be wrong and nothing else touches it.
+
 ## Modules
 Modules are just luau tables that are created by a function.
 It does impose vulnerabilities, but who cares? Executors already

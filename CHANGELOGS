@@ -1,4 +1,21 @@
 * Note: This does not include movesets and dances.
+# Version 1.1.0 BETA
+ - Added 5 new intros: Warp, Grid, Rain, Mosaic and Pulse, plus the original as Classic
+ - Added an Intro picker (Random or a fixed sequence); some intros use a different track
+ - Intros can be skipped with a click / tap / space / enter and can no longer hang forever waiting for the intro track to load
+ - Fixed the camera freaking out in games with their own camera (JJS, TCOBIMI, kesthar experiments...)
+   - Camera now has Auto / Force / Off modes. Auto only drives the camera while the game leaves it on CameraType.Custom and our write survives a frame
+   - Cutscenes and lock-on rigs take the camera back instead of fighting us, and the game camera is adopted on release instead of snapping
+   - FieldOfView is no longer pinned to 70 every frame, the game's FOV is restored when stopping
+   - CameraSubject is only reassigned while we own the camera, and the game's subject is restored on stop
+   - Camera and FOV state is handed back to the game when the reanimator stops
+   - Absurd / non-finite camera distances captured during a cutscene no longer become the zoom
+   - Respawn no longer restores a stale camera CFrame from a far away point
+ - Fixed `sethiddenproperty` fallback being assigned to `gethiddenproperty`
+ - Fixed UI music retry looping forever when every track fails to load
+ - Fixed "First Person Body" saving the inverted value
+ - Fresh installs no longer start with "Can Sit on Seats" disabled
+ - Preferred text size is applied by one shared pass instead of one connection per label
 # Version 1.0.9 BETA
  - Prepare for overhaul...
  - Fixed placeholders having special effects despite not being used.

@@ -22,7 +22,7 @@ Thou shalth not steal. Point at this source if you used a snippet here.
 if _G.UhhhhhhLoaded then return end
 _G.UhhhhhhLoaded = true
 
-local UhhhhhhVersion = "1.0.9 BETA"
+local UhhhhhhVersion = "1.1.0 BETA"
 
 local Debris = cloneref(game:GetService("Debris"))
 local CoreGui = cloneref(game:GetService("CoreGui"))
@@ -132,7 +132,7 @@ do
 				setscriptable(inst, prop, false)
 			end
 		else
-			gethiddenproperty = function(inst, prop, val)
+			sethiddenproperty = function(inst, prop, val)
 				local was = isscriptable(inst, prop)
 				if not was then setscriptable(inst, prop, true) end
 				inst[prop] = val
@@ -284,23 +284,40 @@ end
 Util.Vector2ToUDim2Offset = function(x)
 	return UDim2.fromOffset(x.X, x.Y)
 end
-Util.ForceTextSize = function(inst)
-	if inst:IsA("TextLabel") then
-		local original = inst.TextSize
-		local conn conn = RunService.PreRender:Connect(function()
-			local size = GuiService.PreferredTextSize.Name
-			if size == "Medium" then
-				inst.TextSize = original
-			elseif size == "Large" then
-				inst.TextSize = original - 4
-			elseif size == "Larger" then
-				inst.TextSize = original - 9
-			elseif size == "Largest" then
-				inst.TextSize = original - 14
-			end
-		end)
-		Util.LinkDestroyI2C(inst, conn)
+-- Preferred text size is applied by one shared PreRender pass. The old version
+-- opened a connection per call, never released it, and could not put a label
+-- back to its untrimmed size once the setting moved back to Medium.
+local TextSizeFollowers = {}
+RunService.PreRender:Connect(function()
+	local pref = GuiService.PreferredTextSize
+	local name = "Medium"
+	if typeof(pref) == "EnumItem" then
+		name = pref.Name
 	end
+	local trim = 0
+	if name == "Large" then
+		trim = 4
+	elseif name == "Larger" then
+		trim = 9
+	elseif name == "Largest" then
+		trim = 14
+	end
+	for i = #TextSizeFollowers, 1, -1 do
+		local entry = TextSizeFollowers[i]
+		local inst = entry[1]
+		if not inst.Parent then
+			table.remove(TextSizeFollowers, i)
+		else
+			local target = math.max(1, entry[2] - trim)
+			if inst.TextSize ~= target then
+				inst.TextSize = target
+			end
+		end
+	end
+end)
+Util.ForceTextSize = function(inst)
+	if not inst:IsA("TextLabel") then return end
+	table.insert(TextSizeFollowers, {inst, inst.TextSize})
 end
 Util.QueryPlayerSelector = function(query, excludespeaker)
 	if #query == 0 then return end
@@ -695,15 +712,18 @@ pcall(function()
 end)
 MusicPlayer.Switching = false
 MusicPlayer.Last = 1
-MusicPlayer.PlayMusic = function(i)
+MusicPlayer.PlayMusic = function(i, attempt)
+	attempt = attempt or 0
 	if MusicPlayer.Switching then return end
+	if #MusicPlayer.Database == 0 then return end
 	MusicPlayer.Switching = true
 	local last = MusicPlayer.LastMusic
 	if not i then
-		i = last
-		while i == last do
+		i = math.random(1, #MusicPlayer.Database)
+		local guard = 0
+		while i == last and #MusicPlayer.Database > 1 and guard < 64 do
 			i = math.random(1, #MusicPlayer.Database)
-			task.wait()
+			guard += 1
 		end
 	end
 	MusicPlayer.LastMusic = i
@@ -722,7 +742,8 @@ MusicPlayer.PlayMusic = function(i)
 	end
 	if #soundid == 0 then
 		MusicPlayer.Switching = false
-		return MusicPlayer.PlayMusic()
+		if attempt >= #MusicPlayer.Database then return end
+		return MusicPlayer.PlayMusic(nil, attempt + 1)
 	end
 	UISound.Music.SoundId = soundid
 	UISound.Music.Name = soundname
@@ -739,156 +760,573 @@ UISound.Music.Ended:Connect(function()
 end)
 
 SaveData.SkipIntro = not not SaveData.SkipIntro
-if SaveData.SkipIntro then
-	MusicPlayer.PlayMusic()
-else
-	UISound.Music.Volume = 0
-	MusicPlayer.PlayMusic(1)
-	repeat RunService.RenderStepped:Wait() until UISound.Music.IsLoaded
-	UISound.Music:Stop()
-	task.wait()
-	UISound.Music:Play()
-	UISound.Music.Volume = 1
-	UISound.Music.TimePosition = 0
-	local scrolltexts = {
-		"stevetherealone presents a script                                 ",
-		"hi guys welcome to my game                                        ",
-		"holy shit where did our friends go?               *gets vc warned*",
-		"greetings to qpmbsjbvt for getting me into reanimation            ",
-		"those who know the place called ajman, dubai, uae                 ",
-		":3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 >:3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3",
-		"quick intro        with quick scrolltext         and you will miss the punchline              punchline                did you get the punchline?  ",
-		"meeeooowwwwwwwwww >:3                                          maw",
-		"wwwwwwwwwwwwwwwwwww                         grass                 ",
-		"erika's the towers                            sfoth iv update when",
-		"i will leak all ur script i will leak all ur script i will leak al",
-		"fflags are dead lol                                               ",
-		"imagine being called a dummy                                      ",
-		"hi                          ...                oxide more like sui",
-		"even if I mope, nothing good will happen! if i worked hard today, today will be perfecto!",
-		"hi                          ...                                   ",
-		"who the fuck even reads this??                     hi guys        ",
-		"          trust me the ui looks good             here it comes    ",
-		"dying is scary, but living is difficult                               dying: gifted scary; living: pure difficult",
-		"but i halter my forethought, i keep on running like a chicken with his dih",
-		"kaiya sounds like a perfect name for a genshin impact character   ",
-		"this is an intro lol                        ",
-		"greetings to myworld for helping with -net less                   ",
-		"Omega-Skidded Immortality Lord Diddy Blud On The Calculator       ",
-		"all UI music credits to dubmood, zabutom, ogge, 4mat and hoster   ",
-		"heres the triforce                and heres my name                              ",
-		"skids are now taking credit of this entire script, meaning its so good           ",
-		"skids, be alert, go to weao.xyz for your roblox hacks!            ",
-		"                                             ok.                         ",
-		"hey steve why is this better than genesis fe?                     ",
-		"RCDless is the future of roblox exploiting                        ",
-	}
-	scrolltexts = scrolltexts[math.random(1, #scrolltexts)]
-	local fade = TweenService:Create(UIMainFrame, TweenInfo.new(5), {BackgroundTransparency = 0.5})
-	fade:Play()
-	local scrolltext = Util.MakeText(scrolltexts)
-	scrolltext.Parent = UIMainFrame
-	scrolltext.ZIndex = 0
-	scrolltext.AnchorPoint = Vector2.new(0, 0.5)
-	scrolltext.Position = UDim2.new(1.5, 0, 0.5, 0)
-	Util.SetTextColor(scrolltext, Color3.new(1, 1, 1), 0.6)
-	TweenService:Create(scrolltext, TweenInfo.new(5.256, Enum.EasingStyle.Linear), {
-		Position = UDim2.new(1, 0, 0.5, 0),
-		AnchorPoint = Vector2.new(1, 0.5),
-	}):Play()
-	local scrolltextratio = scrolltext.Size.X.Offset / scrolltext.Size.Y.Offset
-	local Triforce1 = Util.MakeTriforce(3, Color3.new(1, 0.7, 0), 4)
-	local Triforce2 = Util.MakeTriforce(3, Color3.new(0.8, 0.4, 0), 4)
-	Triforce1.ZIndex = 2
-	Triforce2.ZIndex = 1
-	Triforce1.Parent = UIMainFrame
-	Triforce2.Parent = UIMainFrame
-	local TRI_offset = 0.01
-	local TRI_height = 0.5
-	local TRI_rot = 0
-	local TRI_rotvel = 720
-	local TRI_scale = 0
-	local stevetherealone = Util.Instance("TextLabel", UIMainFrame)
-	stevetherealone.TextScaled = true
-	stevetherealone.Font = Enum.Font.Arcade
-	stevetherealone.TextColor3 = Color3.new(1, 1, 1)
-	stevetherealone.BackgroundColor3 = Color3.new(0, 0, 0)
-	stevetherealone.BackgroundTransparency = 0
-	stevetherealone.BorderColor3 = Color3.new(1, 1, 1)
-	stevetherealone.BorderSizePixel = 8
-	stevetherealone.AnchorPoint = Vector2.new(0.5, 0.5)
-	stevetherealone.Position = UDim2.new(0.5, 0, 0.5, 0)
-	stevetherealone.Size = UDim2.new(0, 0, 0, 0)
-	stevetherealone.Visible = false
-	stevetherealone.ZIndex = 3
-	local stevetherealone_padding = Util.Instance("UIPadding", stevetherealone)
-	stevetherealone_padding.PaddingLeft = UDim.new(0, 10)
-	stevetherealone_padding.PaddingRight = UDim.new(0, 10)
-	stevetherealone_padding.PaddingTop = UDim.new(0, 10)
-	stevetherealone_padding.PaddingBottom = UDim.new(0, 10)
-	while true do
-		local dt = RunService.Heartbeat:Wait()
-		local t = UISound.Music.TimePosition
-		if t >= 5.256 then break end
-		local screensize = Util.GetScreenSize()
-		local ysize = screensize.Y
-		local height = ysize / 3
-		scrolltext.Size = UDim2.fromOffset(height * scrolltextratio * 0.5, height)
-		TRI_rot = (TRI_rot + TRI_rotvel * dt) % 360
-		TRI_rotvel *= math.exp(-0.25 * dt)
-		Triforce1.Size = UDim2.fromOffset(TRI_scale * ysize * 0.8, TRI_scale * ysize * 0.8)
-		if t >= 4.256 then
-			local a = t - 4.256
-			Triforce1.Size = Triforce1.Size:Lerp(UDim2.fromOffset(160, 160), a)
-			TRI_height = 0.5 + (15 / ysize) * a
-		end
-		Triforce2.Size = Triforce1.Size
-		Triforce1.Position = UDim2.new(0.5, ysize * -TRI_offset, TRI_height, ysize * -TRI_offset)
-		Triforce2.Position = UDim2.new(0.5, 0, TRI_height, 0)
-		Triforce1.Rotation = TRI_rot
-		Triforce2.Rotation = TRI_rot
-		if t < 4.256 then
-			TRI_scale = 1 - ((1 - math.min(1, t / 3)) ^ 2)
-		else
-			local a = t - 4.256
-			TRI_scale = 1 + a * 13
-			if a > 0.5 then
-				Triforce1.ZIndex = 5
-				Triforce2.ZIndex = 4
+
+--[[ Intro sequences
+Each sequence gets a black sheet inside UIMainFrame and returns a step function
+that is called once per frame with the sequence time and delta, plus a finish
+function that undoes whatever the sequence tweened on the UI itself.
+Step returns true when the sequence is done on its own.
+]]
+local Intros = {}
+
+local function IntroSheet(parent, transparency)
+	local sheet = Util.Instance("Frame", parent)
+	sheet.AnchorPoint = Vector2.new(0.5, 0.5)
+	sheet.Position = UDim2.new(0.5, 0, 0.5, 0)
+	sheet.Size = UDim2.new(1, 0, 1, 0)
+	sheet.BackgroundColor3 = Color3.new(0, 0, 0)
+	sheet.BackgroundTransparency = transparency or 1
+	sheet.BorderSizePixel = 0
+	sheet.ClipsDescendants = true
+	sheet.Interactable = false
+	sheet.ZIndex = 0
+	return sheet
+end
+
+-- Util.MakeText lays one pixel per 1x1 offset, so a logo is scaled by resizing
+-- the pivot it returns. Columns are captured once: the pivot size changes as
+-- soon as it is scaled, so reading it back would compound every frame.
+local function AsciiLogo(parent, text, color, pixel)
+	local pivot = Util.MakeText(text)
+	local cols = pivot.Size.X.Offset
+	pivot.Parent = parent
+	pivot.AnchorPoint = Vector2.new(0.5, 0.5)
+	pivot.Position = UDim2.new(0.5, 0, 0.5, 0)
+	Util.SetTextColor(pivot, color or Color3.new(1, 1, 1), 0)
+	pivot.Size = UDim2.fromOffset(cols * (pixel or 1), 7 * (pixel or 1))
+	return pivot, cols
+end
+local function SetAsciiPixel(pivot, cols, px)
+	pivot.Size = UDim2.fromOffset(cols * px, 7 * px)
+end
+
+local IntroGlyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+-/<=>?@"
+local function RandomGlyph()
+	local i = math.random(1, #IntroGlyphs)
+	return IntroGlyphs:sub(i, i)
+end
+
+-- Classic: the triforce + scrolltext cracktro the script always had.
+table.insert(Intros, {
+	Name = "Classic",
+	Music = "Keygen 18",
+	Duration = 5.256,
+	Build = function(root)
+		local scrolltexts = {
+			"stevetherealone presents a script                                 ",
+			"hi guys welcome to my game                                        ",
+			"holy shit where did our friends go?               *gets vc warned*",
+			"greetings to qpmbsjbvt for getting me into reanimation            ",
+			"those who know the place called ajman, dubai, uae                 ",
+			":3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 >:3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3 :3",
+			"quick intro        with quick scrolltext         and you will miss the punchline              punchline                did you get the punchline?  ",
+			"meeeooowwwwwwwwww >:3                                          maw",
+			"wwwwwwwwwwwwwwwwwww                         grass                 ",
+			"erika's the towers                            sfoth iv update when",
+			"i will leak all ur script i will leak all ur script i will leak al",
+			"fflags are dead lol                                               ",
+			"imagine being called a dummy                                      ",
+			"hi                          ...                oxide more like sui",
+			"even if I mope, nothing good will happen! if i worked hard today, today will be perfecto!",
+			"hi                          ...                                   ",
+			"who the fuck even reads this??                     hi guys        ",
+			"          trust me the ui looks good             here it comes    ",
+			"dying is scary, but living is difficult                               dying: gifted scary; living: pure difficult",
+			"but i halter my forethought, i keep on running like a chicken with his dih",
+			"kaiya sounds like a perfect name for a genshin impact character   ",
+			"this is an intro lol                        ",
+			"greetings to myworld for helping with -net less                   ",
+			"Omega-Skidded Immortality Lord Diddy Blud On The Calculator       ",
+			"all UI music credits to dubmood, zabutom, ogge, 4mat and hoster   ",
+			"heres the triforce                and heres my name                              ",
+			"skids are now taking credit of this entire script, meaning its so good           ",
+			"skids, be alert, go to weao.xyz for your roblox hacks!            ",
+			"                                             ok.                         ",
+			"hey steve why is this better than genesis fe?                     ",
+			"RCDless is the future of roblox exploiting                        ",
+		}
+		local sheet = IntroSheet(root, 1)
+		local fade = TweenService:Create(UIMainFrame, TweenInfo.new(5), {BackgroundTransparency = 0.5})
+		fade:Play()
+		local scrolltext = Util.MakeText(scrolltexts[math.random(1, #scrolltexts)])
+		scrolltext.Parent = sheet
+		scrolltext.ZIndex = 0
+		scrolltext.AnchorPoint = Vector2.new(0, 0.5)
+		scrolltext.Position = UDim2.new(1.5, 0, 0.5, 0)
+		Util.SetTextColor(scrolltext, Color3.new(1, 1, 1), 0.6)
+		local scrollmove = TweenService:Create(scrolltext, TweenInfo.new(5.256, Enum.EasingStyle.Linear), {
+			Position = UDim2.new(1, 0, 0.5, 0),
+			AnchorPoint = Vector2.new(1, 0.5),
+		})
+		scrollmove:Play()
+		local scrolltextratio = scrolltext.Size.X.Offset / scrolltext.Size.Y.Offset
+		local Triforce1 = Util.MakeTriforce(3, Color3.new(1, 0.7, 0), 4)
+		local Triforce2 = Util.MakeTriforce(3, Color3.new(0.8, 0.4, 0), 4)
+		Triforce1.ZIndex = 2
+		Triforce2.ZIndex = 1
+		Triforce1.Parent = sheet
+		Triforce2.Parent = sheet
+		local TRI_offset = 0.01
+		local TRI_height = 0.5
+		local TRI_rot = 0
+		local TRI_rotvel = 720
+		local TRI_scale = 0
+		local stevetherealone = Util.Instance("TextLabel", sheet)
+		stevetherealone.TextScaled = true
+		stevetherealone.Font = Enum.Font.Arcade
+		stevetherealone.TextColor3 = Color3.new(1, 1, 1)
+		stevetherealone.BackgroundColor3 = Color3.new(0, 0, 0)
+		stevetherealone.BackgroundTransparency = 0
+		stevetherealone.BorderColor3 = Color3.new(1, 1, 1)
+		stevetherealone.BorderSizePixel = 8
+		stevetherealone.AnchorPoint = Vector2.new(0.5, 0.5)
+		stevetherealone.Position = UDim2.new(0.5, 0, 0.5, 0)
+		stevetherealone.Size = UDim2.new(0, 0, 0, 0)
+		stevetherealone.Visible = false
+		stevetherealone.ZIndex = 3
+		local stevetherealone_padding = Util.Instance("UIPadding", stevetherealone)
+		stevetherealone_padding.PaddingLeft = UDim.new(0, 10)
+		stevetherealone_padding.PaddingRight = UDim.new(0, 10)
+		stevetherealone_padding.PaddingTop = UDim.new(0, 10)
+		stevetherealone_padding.PaddingBottom = UDim.new(0, 10)
+		local function step(t, dt)
+			local screensize = Util.GetScreenSize()
+			local ysize = screensize.Y
+			local height = ysize / 3
+			scrolltext.Size = UDim2.fromOffset(height * scrolltextratio * 0.5, height)
+			TRI_rot = (TRI_rot + TRI_rotvel * dt) % 360
+			TRI_rotvel *= math.exp(-0.25 * dt)
+			Triforce1.Size = UDim2.fromOffset(TRI_scale * ysize * 0.8, TRI_scale * ysize * 0.8)
+			if t >= 4.256 then
+				local a = t - 4.256
+				Triforce1.Size = Triforce1.Size:Lerp(UDim2.fromOffset(160, 160), a)
+				TRI_height = 0.5 + (15 / ysize) * a
+			end
+			Triforce2.Size = Triforce1.Size
+			Triforce1.Position = UDim2.new(0.5, ysize * -TRI_offset, TRI_height, ysize * -TRI_offset)
+			Triforce2.Position = UDim2.new(0.5, 0, TRI_height, 0)
+			Triforce1.Rotation = TRI_rot
+			Triforce2.Rotation = TRI_rot
+			if t < 4.256 then
+				TRI_scale = 1 - ((1 - math.min(1, t / 3)) ^ 2)
 			else
-				Triforce1.ZIndex = 2
-				Triforce2.ZIndex = 1
+				local a = t - 4.256
+				TRI_scale = 1 + a * 13
+				if a > 0.5 then
+					Triforce1.ZIndex = 5
+					Triforce2.ZIndex = 4
+				else
+					Triforce1.ZIndex = 2
+					Triforce2.ZIndex = 1
+				end
+			end
+			if t < 2.152 then
+				stevetherealone.Text = ""
+				stevetherealone.Visible = false
+			elseif t < 2.652 then
+				local a = (t - 2.152) / 0.5
+				local z = 20 * ((a * 100) // 20)
+				stevetherealone.Text = ""
+				stevetherealone.Visible = true
+				stevetherealone.Size = UDim2.fromOffset(z, z)
+			elseif t < 4.756 then
+				stevetherealone.Text = "STEVE\nTHERE\nALONE"
+				stevetherealone.Visible = true
+				stevetherealone.Size = UDim2.fromOffset(100, 100)
+			else
+				local a = (t - 4.756) / 0.5
+				local x = 20 * ((a * 260 + 100) // 20)
+				local y = 20 * ((math.min(1, a / 0.538) * 140 + 100) // 20)
+				stevetherealone.Text = ""
+				stevetherealone.Visible = true
+				stevetherealone.Size = UDim2.fromOffset(x, y)
+				stevetherealone.Position = UDim2.new(0.5, 0, 0.5, 0)
+			end
+			return t >= 5.256
+		end
+		local function finish()
+			scrollmove:Cancel()
+			fade:Cancel()
+			sheet:Destroy()
+			UIMainFrame.BackgroundTransparency = 1
+		end
+		return { Step = step, Finish = finish }
+	end,
+})
+
+-- Warp: stars rushing out of the centre, logo arrives out of the noise.
+table.insert(Intros, {
+	Name = "Warp",
+	Music = "Keygen 22",
+	Duration = 4.2,
+	Build = function(root)
+		local sheet = IntroSheet(root, 0)
+		local stars = {}
+		for _ = 1, 96 do
+			local s = Util.Instance("Frame", sheet)
+			s.AnchorPoint = Vector2.new(0.5, 0.5)
+			s.BorderSizePixel = 0
+			s.BackgroundColor3 = Color3.new(1, 1, 1)
+			s.ZIndex = 1
+			table.insert(stars, {
+				Inst = s,
+				Angle = math.random() * math.pi * 2,
+				Radius = 0.02 + math.random() * 0.6,
+				Speed = 0.4 + math.random() * 1.4,
+				Tint = math.random(1, 3),
+			})
+		end
+		local logo, cols = AsciiLogo(sheet, "UHHHHHH", Color3.new(1, 1, 1), 2)
+		logo.ZIndex = 4
+		local ghost, ghostcols = AsciiLogo(sheet, "UHHHHHH", Color3.new(1, 0.25, 0.35), 2)
+		ghost.ZIndex = 3
+		local function step(t, dt)
+			local size = Util.GetScreenSize()
+			local half = size * 0.5
+			sheet.BackgroundTransparency = math.clamp(1 - t * 1.4, 0, 0.85)
+			for _, v in stars do
+				v.Radius += v.Speed * dt * (0.25 + t * 1.7)
+				if v.Radius > 1.35 then
+					v.Radius = 0.02
+					v.Angle = math.random() * math.pi * 2
+					v.Speed = 0.4 + math.random() * 1.4
+				end
+				local r = v.Radius
+				local w = 1 + r * 6
+				local inst = v.Inst
+				inst.Size = UDim2.fromOffset(w, w)
+				inst.Position = UDim2.fromOffset(half.X + math.cos(v.Angle) * r * half.X, half.Y + math.sin(v.Angle) * r * half.Y)
+				inst.BackgroundTransparency = math.clamp(1 - r * 1.5, 0, 1)
+				if v.Tint == 1 then
+					inst.BackgroundColor3 = Color3.new(1, 1, 1)
+				elseif v.Tint == 2 then
+					inst.BackgroundColor3 = Color3.new(0.55, 0.75, 1)
+				else
+					inst.BackgroundColor3 = Color3.new(1, 0.55, 0.75)
+				end
+			end
+			local pop = math.clamp((t - 0.45) / 2, 0, 1)
+			local e = 1 - (1 - pop) ^ 3
+			local base = math.max(2, math.min(size.X, size.Y) / 96)
+			SetAsciiPixel(logo, cols, base * (0.35 + e * 1.7))
+			logo.Rotation = math.sin(t * 11) * 2 * (1 - e)
+			SetAsciiPixel(ghost, ghostcols, base * (0.35 + e * 1.7))
+			ghost.Position = UDim2.new(0.5, math.sin(t * 43) * 7 * (1 - e), 0.5, math.cos(t * 37) * 5 * (1 - e))
+			if t > 2.8 then
+				logo.BackgroundTransparency = 0
+				ghost.BackgroundTransparency = 0
+			end
+			return t >= 4.2
+		end
+		return {
+			Step = step,
+			Finish = function()
+				sheet:Destroy()
+			end,
+		}
+	end,
+})
+
+-- Grid: 80s horizon that scrolls toward the camera, logo sits on the line.
+table.insert(Intros, {
+	Name = "Grid",
+	Music = "La Parade",
+	Duration = 4.6,
+	Build = function(root)
+		local sheet = IntroSheet(root, 0)
+		local horizon = 0.56
+		local rows, vcols = 14, 15
+		local hlines, vlines = {}, {}
+		for i = 1, rows do
+			local f = Util.Instance("Frame", sheet)
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			f.BorderSizePixel = 0
+			f.BackgroundColor3 = Color3.new(0.72, 0.24, 1)
+			f.ZIndex = 1
+			hlines[i] = f
+		end
+		for i = 1, vcols do
+			local f = Util.Instance("Frame", sheet)
+			f.AnchorPoint = Vector2.new(0.5, 0)
+			f.BorderSizePixel = 0
+			f.BackgroundColor3 = Color3.new(0.72, 0.24, 1)
+			f.ZIndex = 1
+			vlines[i] = { Inst = f, Offset = (i - (vcols + 1) / 2) / vcols }
+		end
+		local sun = Util.Instance("Frame", sheet)
+		sun.AnchorPoint = Vector2.new(0.5, 0.5)
+		sun.BorderSizePixel = 0
+		sun.BackgroundColor3 = Color3.new(1, 0.55, 0.2)
+		sun.ZIndex = 0
+		Util.Instance("UICorner", sun).CornerRadius = UDim.new(0.5, 0)
+		local logo, cols = AsciiLogo(sheet, "UHHHHHH", Color3.new(1, 1, 1), 2)
+		logo.ZIndex = 3
+		local scan = Util.Instance("Frame", sheet)
+		scan.AnchorPoint = Vector2.new(0.5, 0.5)
+		scan.BorderSizePixel = 0
+		scan.BackgroundColor3 = Color3.new(1, 1, 1)
+		scan.BackgroundTransparency = 0.85
+		scan.ZIndex = 4
+		local function step(t, dt)
+			local size = Util.GetScreenSize()
+			local hy = size.Y * horizon
+			sheet.BackgroundTransparency = math.clamp(1 - t * 2, 0, 0.9)
+			local phase = (t * 0.55) % 1
+			for i = 1, rows do
+				local depth = ((i / rows) + phase) % 1
+				local d = depth * depth
+				local f = hlines[i]
+				f.Position = UDim2.fromOffset(size.X * 0.5, hy + (size.Y - hy) * d)
+				f.Size = UDim2.fromOffset(size.X * (0.2 + d * 1.3), 1 + d * 2)
+				f.BackgroundTransparency = 1 - depth
+			end
+			for _, v in vlines do
+				local dx = v.Offset * size.X * 1.6
+				local len = math.sqrt(dx * dx + (size.Y - hy) * (size.Y - hy))
+				v.Inst.Position = UDim2.fromOffset(size.X * 0.5, hy)
+				v.Inst.Size = UDim2.fromOffset(1 + len / 420, len)
+				v.Inst.Rotation = math.deg(math.atan2(dx, size.Y - hy))
+				v.Inst.BackgroundTransparency = 0.35
+			end
+			local sunR = math.min(size.X, size.Y) * (0.18 + math.sin(t * 2.4) * 0.01)
+			sun.Size = UDim2.fromOffset(sunR, sunR)
+			sun.Position = UDim2.new(0.5, 0, horizon, 0)
+			sun.BackgroundTransparency = math.clamp(0.25 + (1 - t / 4.6) * 0.5, 0, 1)
+			local base = math.max(2, math.min(size.X, size.Y) / 96)
+			SetAsciiPixel(logo, cols, base)
+			logo.Position = UDim2.new(0.5, 0, horizon, -math.min(size.Y * 0.16, 90))
+			scan.Position = UDim2.new(0.5, 0, (t * 0.7) % 1, 0)
+			scan.Size = UDim2.new(1, 0, 0, math.max(2, size.Y / 160))
+			return t >= 4.6
+		end
+		return {
+			Step = step,
+			Finish = function()
+				sheet:Destroy()
+			end,
+		}
+	end,
+})
+
+-- Rain: code columns falling, boot log typed out on the left, logo at the end.
+table.insert(Intros, {
+	Name = "Rain",
+	Music = "Keygen 30",
+	Duration = 4.4,
+	Build = function(root)
+		local sheet = IntroSheet(root, 0)
+		local ccount, rcount = 12, 14
+		local columns = {}
+		for c = 1, ccount do
+			local cells = {}
+			for r = 1, rcount do
+				local label = Util.Instance("TextLabel", sheet)
+				label.BackgroundTransparency = 1
+				label.Font = Enum.Font.Code
+				label.TextScaled = true
+				label.TextColor3 = Color3.new(0.35, 1, 0.5)
+				label.TextTransparency = 1
+				label.ZIndex = 1
+				label.Text = RandomGlyph()
+				cells[r] = label
+			end
+			columns[c] = {
+				Cells = cells,
+				Speed = 0.55 + math.random() * 0.9,
+				Phase = math.random(),
+				Tint = math.random(1, 3),
+			}
+		end
+		local log = Util.Instance("TextLabel", sheet)
+		log.AnchorPoint = Vector2.new(0, 1)
+		log.Position = UDim2.new(0, 6, 1, -6)
+		log.Size = UDim2.new(1, -12, 0, 14)
+		log.BackgroundTransparency = 1
+		log.Font = Enum.Font.Code
+		log.TextSize = 14
+		log.TextXAlignment = Enum.TextXAlignment.Left
+		log.TextColor3 = Color3.new(0.6, 1, 0.7)
+		log.Text = ""
+		log.ZIndex = 5
+		local loglines = {
+			"> uhhhhhh reanimate",
+			"> loading modules",
+			"> packing hats",
+			"> patching camera",
+			"> ready",
+		}
+		local logIndex = 0
+		local logo, cols = AsciiLogo(sheet, "UHHHHHH", Color3.new(0.75, 1, 0.8), 2)
+		logo.ZIndex = 6
+		logo.Parent = sheet
+		local function step(t, dt)
+			local size = Util.GetScreenSize()
+			sheet.BackgroundTransparency = math.clamp(1 - t * 2, 0, 0.92)
+			local cellw, cellh = size.X / ccount, size.Y / rcount
+			for c, col in columns do
+				local head = ((t * col.Speed + col.Phase) % 1) * (rcount + 4) - 2
+				for r, label in col.Cells do
+					label.Position = UDim2.fromOffset((c - 1) * cellw, (r - 1) * cellh)
+					label.Size = UDim2.fromOffset(cellw, cellh)
+					local d = head - r
+					local bright
+					if d < 0 then
+						bright = 0
+					elseif d < 1 then
+						bright = 1
+					else
+						bright = math.clamp(1 - d / 4, 0, 1) * 0.8
+					end
+					label.TextTransparency = 1 - bright
+					if bright > 0 and math.random() < dt * 6 then
+						label.Text = RandomGlyph()
+					end
+					if col.Tint == 1 then
+						label.TextColor3 = Color3.new(0.35, 1, 0.5)
+					elseif col.Tint == 2 then
+						label.TextColor3 = Color3.new(0.55, 0.95, 1)
+					else
+						label.TextColor3 = Color3.new(0.8, 1, 0.6)
+					end
+				end
+			end
+			local wantIndex = math.min(#loglines, 1 + (t / 0.55) // 1)
+			if wantIndex ~= logIndex then
+				logIndex = wantIndex
+				local lines = {}
+				for i = 1, logIndex do
+					table.insert(lines, loglines[i])
+				end
+				log.Text = table.concat(lines, "\n")
+				log.Size = UDim2.new(1, -12, 0, math.max(14, 14 * logIndex))
+			end
+			local base = math.max(2, math.min(size.X, size.Y) / 96)
+			SetAsciiPixel(logo, cols, base * (0.8 + math.sin(t * 8) * 0.02))
+			logo.Rotation = math.sin(t * 5) * 1.5
+			return t >= 4.4
+		end
+		return {
+			Step = step,
+			Finish = function()
+				sheet:Destroy()
+			end,
+		}
+	end,
+})
+
+-- Mosaic: the logo is built out of a grid of tiles that pop in random order.
+table.insert(Intros, {
+	Name = "Mosaic",
+	Music = "Rez Cracktro #4",
+	Duration = 3.8,
+	Build = function(root)
+		local sheet = IntroSheet(root, 0)
+		local logo, cols = AsciiLogo(sheet, "UHHHHHH", Color3.new(1, 1, 1), 2)
+		logo.ZIndex = 2
+		local tiles = {}
+		local tx, ty = 26, 9
+		for x = 1, tx do
+			for y = 1, ty do
+				local f = Util.Instance("Frame", logo)
+				f.AnchorPoint = Vector2.new(0.5, 0.5)
+				f.Position = UDim2.new((x - 0.5) / tx, 0, (y - 0.5) / ty, 0)
+				f.Size = UDim2.new(1 / tx, 0, 1 / ty, 0)
+				f.BorderSizePixel = 0
+				f.BackgroundColor3 = Color3.new(0, 0, 0)
+				f.ZIndex = 5
+				table.insert(tiles, { Inst = f, At = math.random() * 0.85 })
 			end
 		end
-		if t < 2.152 then
-			stevetherealone.Text = ""
-			stevetherealone.Visible = false
-		elseif t < 2.652 then
-			local a = (t - 2.152) / 0.5
-			local z = 20 * ((a * 100) // 20)
-			stevetherealone.Text = ""
-			stevetherealone.Visible = true
-			stevetherealone.Size = UDim2.fromOffset(z, z)
-		elseif t < 4.756 then
-			stevetherealone.Text = "STEVE\nTHERE\nALONE"
-			stevetherealone.Visible = true
-			stevetherealone.Size = UDim2.fromOffset(100, 100)
-		else
-			local a = (t - 4.756) / 0.5
-			local x = 20 * ((a * 260 + 100) // 20)
-			local y = 20 * ((math.min(1, a / 0.538) * 140 + 100) // 20)
-			stevetherealone.Text = ""
-			stevetherealone.Visible = true
-			stevetherealone.Size = UDim2.fromOffset(x, y)
-			stevetherealone.Position = UDim2.new(0.5, 0, 0.5, 0)
+		local function step(t, dt)
+			local size = Util.GetScreenSize()
+			sheet.BackgroundTransparency = math.clamp(1 - t * 2, 0, 0.92)
+			local progress = t / 3.8
+			for _, v in tiles do
+				v.Inst.Visible = v.At > progress
+			end
+			local base = math.max(2, math.min(size.X, size.Y) / 96)
+			SetAsciiPixel(logo, cols, base * (0.75 + math.sin(t * 3) * 0.03))
+			logo.Rotation = math.sin(t * 2.2) * 1.2
+			return t >= 3.8
+		end
+		return {
+			Step = step,
+			Finish = function()
+				sheet:Destroy()
+			end,
+		}
+	end,
+})
+
+-- Pulse: rings driven by the music loudness, logo breathing in the middle.
+table.insert(Intros, {
+	Name = "Pulse",
+	Music = "Keygen 31",
+	Duration = 4.2,
+	Build = function(root)
+		local sheet = IntroSheet(root, 0)
+		local rings = {}
+		for i = 1, 10 do
+			local ring = Util.Instance("Frame", sheet)
+			ring.AnchorPoint = Vector2.new(0.5, 0.5)
+			ring.Position = UDim2.new(0.5, 0, 0.5, 0)
+			ring.Size = UDim2.fromOffset(0, 0)
+			ring.BackgroundTransparency = 1
+			ring.BorderSizePixel = 0
+			ring.ZIndex = 1
+			Util.Instance("UICorner", ring).CornerRadius = UDim.new(0.5, 0)
+			local stroke = Util.Instance("UIStroke", ring)
+			stroke.Thickness = 2
+			stroke.Color = Color3.new(0.4, 0.85, 1)
+			stroke.Transparency = 0.2
+			table.insert(rings, { Inst = ring, Stroke = stroke, Delay = (i - 1) * 0.19 })
+		end
+		local logo, cols = AsciiLogo(sheet, "UHHHHHH", Color3.new(1, 1, 1), 2)
+		logo.ZIndex = 3
+		local function step(t, dt)
+			local size = Util.GetScreenSize()
+			sheet.BackgroundTransparency = math.clamp(1 - t * 2, 0, 0.9)
+			local loudness = 0
+			pcall(function()
+				if UISound.Music.IsPlaying then
+					loudness = math.clamp(UISound.Music.PlaybackLoudness / 1000, 0, 1)
+				end
+			end)
+			local life = 2.2
+			for _, v in rings do
+				local a = (t - v.Delay) % life
+				local p = math.clamp(a / life, 0, 1)
+				local r = math.min(size.X, size.Y) * (0.05 + p * 0.85) * (1 + loudness * 0.15)
+				v.Inst.Size = UDim2.fromOffset(r, r)
+				v.Stroke.Transparency = math.clamp(p * 0.9, 0, 1)
+				v.Inst.Visible = t >= v.Delay and p < 0.99
+			end
+			local base = math.max(2, math.min(size.X, size.Y) / 96)
+			SetAsciiPixel(logo, cols, base * (0.85 + loudness * 0.35))
+			return t >= 4.2
+		end
+		return {
+			Step = step,
+			Finish = function()
+				sheet:Destroy()
+			end,
+		}
+	end,
+})
+
+-- SaveData.IntroMode: 1 = Random, 2..n+1 = Intros[i]
+SaveData.IntroMode = math.clamp(tonumber(SaveData.IntroMode) or 1, 1, #Intros + 1)
+
+local function IntroMusicIndex(name)
+	for i, entry in MusicPlayer.Database do
+		if entry[2]:find(name, 1, true) then
+			return i
 		end
 	end
-	stevetherealone:Destroy()
-	Triforce1:Destroy()
-	Triforce2:Destroy()
-	scrolltext:Destroy()
-	fade:Cancel()
-	UIMainFrame.BackgroundTransparency = 1
+	return 1
+end
+
+local function IntroFlash()
 	local flash = Util.Instance("Frame", UIMainFrame)
 	flash.AnchorPoint = Vector2.new(0, 0)
 	flash.Position = UDim2.new(0, 0, 0, 0)
@@ -902,6 +1340,116 @@ else
 		BackgroundTransparency = 1
 	}):Play()
 	Debris:AddItem(flash, 1)
+end
+
+-- Brings the intro track in on the beat and waits for it, but never blocks
+-- forever if the asset failed to load or the executor is slow.
+local function IntroStartMusic(trackIndex)
+	UISound.Music.Volume = 0
+	pcall(MusicPlayer.PlayMusic, trackIndex)
+	local deadline = os.clock() + 8
+	while not UISound.Music.IsLoaded and os.clock() < deadline do
+		RunService.RenderStepped:Wait()
+	end
+	UISound.Music:Stop()
+	task.wait()
+	UISound.Music:Play()
+	UISound.Music.Volume = 1
+	UISound.Music.TimePosition = 0
+	return UISound.Music.IsLoaded
+end
+
+local function IntroRun(def)
+	local startClock = os.clock()
+	local startMusic = UISound.Music.TimePosition
+
+	local root = Util.Instance("Frame", UIMainFrame)
+	root.AnchorPoint = Vector2.new(0, 0)
+	root.Position = UDim2.new(0, 0, 0, 0)
+	root.Size = UDim2.new(1, 0, 1, 0)
+	root.BackgroundTransparency = 1
+	root.BorderSizePixel = 0
+	root.ZIndex = 0
+
+	local okbuild, built = pcall(def.Build, root)
+	if not okbuild then
+		warn("Uhhhhhh intro build failed: " .. tostring(built))
+		built = nil
+	end
+	local step = built and built.Step
+	local finish = built and built.Finish
+
+	local skipped = false
+	local conn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then return end
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+			or input.KeyCode == Enum.KeyCode.Space
+			or input.KeyCode == Enum.KeyCode.Return then
+			skipped = true
+		end
+	end)
+
+	local hint = Util.Instance("TextLabel", root)
+	hint.AnchorPoint = Vector2.new(1, 1)
+	hint.Position = UDim2.new(1, -8, 1, -6)
+	hint.Size = UDim2.new(0, 140, 0, 16)
+	hint.BackgroundTransparency = 1
+	hint.Font = Enum.Font.Code
+	hint.TextSize = 13
+	hint.TextColor3 = Color3.new(1, 1, 1)
+	hint.TextTransparency = 0.5
+	hint.TextXAlignment = Enum.TextXAlignment.Right
+	hint.Text = "CLICK TO SKIP"
+	hint.ZIndex = 250
+
+	local elapsed = 0
+	local duration = def.Duration or 5
+	local function SequenceTime()
+		if not UISound.Music.IsPlaying then
+			return elapsed
+		end
+		local tp = UISound.Music.TimePosition - startMusic
+		if tp ~= tp then return elapsed end
+		return math.max(elapsed, math.min(tp, duration + 2))
+	end
+
+	while not skipped and elapsed < duration + 3 do
+		local dt = RunService.RenderStepped:Wait()
+		elapsed += dt
+		if step then
+			local ok, done = pcall(step, SequenceTime(), dt)
+			if not ok then
+				warn("Uhhhhhh intro '" .. def.Name .. "': " .. tostring(done))
+				break
+			end
+			if done then break end
+		end
+	end
+	conn:Disconnect()
+	if finish then
+		pcall(finish)
+	end
+	if root.Parent then
+		root:Destroy()
+	end
+	IntroFlash()
+end
+
+if SaveData.SkipIntro then
+	MusicPlayer.PlayMusic()
+else
+	local index = SaveData.IntroMode - 1
+	if index < 1 then
+		index = math.random(1, #Intros)
+	end
+	local def = Intros[index]
+	IntroStartMusic(IntroMusicIndex(def.Music or "Keygen 18"))
+	local ok, err = pcall(IntroRun, def)
+	if not ok then
+		warn("Uhhhhhh intro failed: " .. tostring(err))
+		UIMainFrame.BackgroundTransparency = 1
+	end
 end
 
 SaveData.MuteUIMusic = not not SaveData.MuteUIMusic
@@ -3007,6 +3555,16 @@ end)
 UI.CreateSwitch(MainPage, "Skip Intro", SaveData.SkipIntro).Changed:Connect(function(value)
 	SaveData.SkipIntro = value
 end)
+do
+	local introNames = {"Random"}
+	for _,def in Intros do
+		table.insert(introNames, def.Name)
+	end
+	local IntroSelect = UI.CreateDropdown(MainPage, "Intro", introNames, SaveData.IntroMode)
+	IntroSelect.Changed:Connect(function(value)
+		SaveData.IntroMode = value
+	end)
+end
 UI.CreateDropdown(MainPage, "UI Theme", {
 	"RGB/Default",
 	"ALONE",
@@ -3311,7 +3869,12 @@ SaveData.CtrlClickEnabled = not not SaveData.CtrlClickEnabled
 SaveData.ClickFlingEnabled = not not SaveData.ClickFlingEnabled
 SaveData.NoSmoothCam = not not SaveData.NoSmoothCam
 SaveData.FirstPersonBody = not not SaveData.FirstPersonBody
-SaveData.NoSeatSitEnabled = not SaveData.NoSeatSitEnabled
+-- fresh installs used to come out with seat sitting already off
+if SaveData.NoSeatSitEnabled == nil then
+	SaveData.NoSeatSitEnabled = false
+else
+	SaveData.NoSeatSitEnabled = not not SaveData.NoSeatSitEnabled
+end
 SaveData.ToolGrabEnabled = not not SaveData.ToolGrabEnabled
 SaveData.ScaleGravityEnabled = not not SaveData.ScaleGravityEnabled
 SaveData.CharacterScale = SaveData.CharacterScale or 1
@@ -3360,7 +3923,7 @@ local Reanimate = {
 	ShiftlockEnabled = not SaveData.ShiftlockDisabled,
 	Shiftlocked = false,
 	ShouldRotationType = function(self)
-		if self.Camera:IsMouseLocked() and not self.Camera.Scriptable and self.Character then
+		if self.Camera:CanLock() and self.Camera:IsMouseLocked() and not self.Camera.Scriptable and self.Character then
 			local hum = self.Character:FindFirstChildOfClass("Humanoid")
 			if hum and hum.AutoRotate and hum.RootPart and not hum.RootPart:IsGrounded() then
 				local state = hum:GetState().Name
@@ -3382,11 +3945,21 @@ local Reanimate = {
 		Input = Vector3.zero,
 		_Zoom = 16,
 		OnReset = function(self)
-			self.Zoom = (self.Focus.Position - self.CFrame.Position).Magnitude
+			-- The snapshot is taken from whatever the game camera is doing right
+			-- now; a cutscene camera 4000 studs out used to become the zoom.
+			local dist = (self.Focus.Position - self.CFrame.Position).Magnitude
+			if dist ~= dist or dist <= 0 then
+				dist = 16
+			end
+			self.Zoom = math.clamp(dist, 0.5, 512)
 			self._Zoom = self.Zoom
 			self.Scriptable = false
 			self.FPSLocked = false
 			self.FieldOfView = 70
+			self._wroteLast = false
+			self._lastWrite = nil
+			self._hold = 0
+			self._external = 0
 			self.Inputs:Reset()
 		end,
 		OnPanInput = function(self, vec, accum)
@@ -3478,6 +4051,236 @@ Reanimate.Camera.GetMovementCFrame = function(self)
 		ccf *= CFrame.Angles(0, y, 0)
 	end
 	return ccf
+end
+
+--[[ Camera ownership
+The custom camera wrote Camera.CFrame unreservedly every frame for as long as
+the reanimated humanoid was the camera subject. Games that drive the camera
+themselves - cutscene CameraType changes, lock-on rigs, a CFrame write bound
+after our render step - ended up fighting us every frame, which is the camera
+spasm on JJS / TCOBIMI / kesthar experiments.
+Modes:
+  Auto  - write only while the game leaves the camera on CameraType.Custom and
+          our previous write survived a frame. When the game takes over we stop
+          writing and follow its camera, then adopt its CFrame on release so
+          there is no snap back.
+  Force - always write. The old behaviour, kept as an escape hatch.
+  Off   - never write. The game camera stays in charge; only the body moves.
+]]
+local CameraModeNames = {"Auto", "Force", "Off"}
+SaveData.CameraMode = math.clamp(tonumber(SaveData.CameraMode) or 1, 1, #CameraModeNames)
+
+do
+	local Cam = Reanimate.Camera
+	Cam.Mode = CameraModeNames[SaveData.CameraMode]
+	Cam.Owns = false
+	Cam._hold = 0
+	Cam._external = 0
+	Cam._lastWrite = nil
+	Cam._wroteLast = false
+	Cam._gameCFrame = nil
+	Cam._saved = nil
+	Cam._subjectBefore = nil
+	Cam.BaseFieldOfView = 70
+
+	function Reanimate.CameraAlive()
+		local cam = Camera
+		return cam ~= nil and cam.Parent ~= nil
+	end
+
+	local function CFramesMatch(a, b, posEps, rotEps)
+		if typeof(a) ~= "CFrame" or typeof(b) ~= "CFrame" then return false end
+		local pa, pb = a.Position, b.Position
+		if pa.X ~= pa.X or pb.X ~= pb.X then return false end
+		if (pa - pb).Magnitude > posEps then return false end
+		if (a.LookVector - b.LookVector).Magnitude > rotEps then return false end
+		return (a.UpVector - b.UpVector).Magnitude <= rotEps
+	end
+
+	function Cam:SetMode(index)
+		index = math.clamp(tonumber(index) or 1, 1, #CameraModeNames)
+		self.Mode = CameraModeNames[index]
+		SaveData.CameraMode = index
+		if self.Mode == "Off" then
+			self:Release()
+		else
+			self:DropCamera()
+		end
+	end
+
+	function Cam:CaptureGameState()
+		if self._saved or not Reanimate.CameraAlive() then return end
+		local ok, state = pcall(function()
+			return {
+				FieldOfView = Camera.FieldOfView,
+				FieldOfViewMode = Camera.FieldOfViewMode,
+				CameraType = Camera.CameraType,
+			}
+		end)
+		if ok and state then
+			self._saved = state
+			self.BaseFieldOfView = math.clamp(tonumber(state.FieldOfView) or 70, 1, 120)
+		end
+	end
+
+	function Cam:RestoreSubject()
+		local before = self._subjectBefore
+		self._subjectBefore = nil
+		if not Reanimate.CameraAlive() then return end
+		local target = before
+		if not target or not target.Parent then
+			target = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid") or nil
+		end
+		if target then
+			pcall(function() Camera.CameraSubject = target end)
+		end
+	end
+
+	-- The subject is only switched while the game is not driving the camera.
+	-- Games that read CameraSubject for lock-on or targeting broke when it
+	-- changed in the middle of their cutscene.
+	function Cam:SetSubject(subject)
+		if self.Mode == "Off" then return end
+		if not subject or not subject.Parent then return end
+		if not Reanimate.CameraAlive() then return end
+		if Camera.CameraType ~= Enum.CameraType.Custom and self.Mode ~= "Force" then return end
+		if Camera.CameraSubject == subject then return end
+		if self._subjectBefore == nil then
+			self._subjectBefore = Camera.CameraSubject
+		end
+		pcall(function() Camera.CameraSubject = subject end)
+	end
+
+	function Cam:DropCamera()
+		self.Owns = false
+		self._wroteLast = false
+		self._lastWrite = nil
+		if not Reanimate.CameraAlive() then return end
+		pcall(function()
+			self.CFrame = Camera.CFrame
+			self.Focus = Camera.Focus
+		end)
+		local dist = (self.Focus.Position - self.CFrame.Position).Magnitude
+		if dist == dist and dist > 0.5 and dist < 1e5 then
+			self.Zoom = math.clamp(dist, 0.5, 512)
+			self._Zoom = self.Zoom
+		end
+	end
+
+	function Cam:TakeCamera()
+		self:CaptureGameState()
+		if self.Owns then return end
+		self.Owns = true
+		if Reanimate.CameraAlive() then
+			pcall(function()
+				if (Camera.CFrame.Position - self.CFrame.Position).Magnitude > 1 then
+					self.CFrame = Camera.CFrame
+					self.Focus = Camera.Focus
+				end
+			end)
+		end
+	end
+
+	-- Returns true when writing Camera.CFrame this frame is safe.
+	function Cam:CanDrive(dt)
+		dt = dt or 0
+		if self.Mode == "Off" then return false end
+		if not Reanimate.CameraAlive() then return false end
+		if self.Mode == "Force" then return true end
+		local cam = Camera
+		if cam.CameraType ~= Enum.CameraType.Custom then
+			self._external = 0
+			self._hold = math.max(self._hold, 0.35)
+			self:DropCamera()
+			return false
+		end
+		if self._hold > 0 then
+			local still = CFramesMatch(cam.CFrame, self._gameCFrame, 0.001, 0.001)
+			self._gameCFrame = cam.CFrame
+			self._hold -= dt * (still and 4 or 1)
+			self:DropCamera()
+			return false
+		end
+		if self._wroteLast and self._lastWrite and not CFramesMatch(cam.CFrame, self._lastWrite, 0.05, 0.01) then
+			-- a big jump means somebody else wrote the camera, a small drift
+			-- is the engine catching up; only the latter is given time
+			local big = not CFramesMatch(cam.CFrame, self._lastWrite, 0.35, 0.05)
+			self._external += big and 1 or dt
+			if self._external > 0.2 then
+				-- something bound after our render step keeps rewriting the
+				-- camera; back off for a moment instead of fighting it
+				self._external = 0
+				self._hold = 0.5
+				self._gameCFrame = cam.CFrame
+				self:DropCamera()
+				return false
+			end
+		else
+			self._external = math.max(0, self._external - dt * 2)
+		end
+		return true
+	end
+
+	function Cam:MarkWritten(cf)
+		self._lastWrite = cf
+		self._wroteLast = true
+	end
+
+	function Cam:ApplyFieldOfView()
+		if not Reanimate.CameraAlive() then return end
+		local target = self.BaseFieldOfView or 70
+		if self.Scriptable then
+			target = self.FieldOfView
+		elseif self.Mode == "Force" then
+			target = 70
+		end
+		target = math.clamp(target, 1, 120)
+		if math.abs(Camera.FieldOfView - target) > 0.01 then
+			pcall(function()
+				Camera.FieldOfView = target
+				Camera.FieldOfViewMode = Enum.FieldOfViewMode.Vertical
+			end)
+		end
+	end
+
+	function Cam:CanLock()
+		return self.Mode ~= "Off" and self.Owns
+	end
+
+	-- The saved state belonged to the camera instance that just went away.
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+		Cam.Owns = false
+		Cam._saved = nil
+		Cam._subjectBefore = nil
+		Cam._wroteLast = false
+		Cam._lastWrite = nil
+		Cam._hold = 0
+		Cam._external = 0
+		Cam._gameCFrame = nil
+	end)
+
+	function Cam:Release()
+		self.Owns = false
+		self._wroteLast = false
+		self._lastWrite = nil
+		self._external = 0
+		self._hold = 0
+		self._gameCFrame = nil
+		self:RestoreSubject()
+		if self._saved and Reanimate.CameraAlive() then
+			local saved = self._saved
+			pcall(function()
+				Camera.FieldOfView = saved.FieldOfView
+				Camera.FieldOfViewMode = saved.FieldOfViewMode
+				Camera.CameraType = saved.CameraType
+			end)
+		end
+		self._saved = nil
+		if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
+			pcall(function() UserInputService.MouseBehavior = Enum.MouseBehavior.Default end)
+		end
+		pcall(function() UserInputService.MouseIcon = "" end)
+	end
 end
 do
 	local thumbstickAreaTopLeft = nil
@@ -3881,6 +4684,12 @@ do
 		end)
 		RunService:BindToRenderStep("Uhhhhhh_Camera", Enum.RenderPriority.Camera.Value + 1, function(dt)
 			self.VRMode = VRService.VREnabled
+			-- False while a game cutscene / lock-on rig / anything after us owns
+			-- the camera this frame; nothing below may write Camera.CFrame then.
+			local canDrive = self:CanDrive(dt)
+			if not canDrive then
+				self._wroteLast = false
+			end
 			if UserInputService:GetFocusedTextBox() then
 				resetInputDevices()
 			end
@@ -3936,7 +4745,7 @@ do
 			end
 			if Reanimate.Character then
 				local targetMouseBehavior = Enum.MouseBehavior.Default
-				if self:IsMousePanning() then
+				if canDrive and self:IsMousePanning() then
 					if self:IsMouseLocked() then
 						if UserInputService.TouchEnabled then
 							targetMouseBehavior = Enum.MouseBehavior.LockCurrentPosition
@@ -3957,22 +4766,21 @@ do
 				if UserInputService.MouseIcon ~= targetMouseIcon then
 					UserInputService.MouseIcon = targetMouseIcon
 				end
-				if GameSettings.RotationType ~= Enum.RotationType.MovementRelative then
+				if canDrive and GameSettings.RotationType ~= Enum.RotationType.MovementRelative then
 					GameSettings.RotationType = Enum.RotationType.MovementRelative
 				end
 				local Humanoid = Reanimate.Character:FindFirstChildOfClass("Humanoid")
 				local RootPart = Reanimate.Character:FindFirstChild("HumanoidRootPart")
-				if Humanoid and RootPart and Camera.CameraSubject == Humanoid then
+				if canDrive and Humanoid and RootPart and Reanimate.CameraAlive() and Camera.CameraSubject == Humanoid then
+					self:TakeCamera()
 					if self.Scriptable then
-						Camera.FieldOfView = self.FieldOfView
-						Camera.FieldOfViewMode = "Vertical"
+						self:ApplyFieldOfView()
 					else
-						Camera.FieldOfView = 70
-						Camera.FieldOfViewMode = "Vertical"
+						self:ApplyFieldOfView()
 						local newCameraCFrame, newCameraFocus = self.CFrame, self.Focus
 						local subjectPosition = RootPart.Position + RootPart.CFrame.UpVector * 1.5
 						if not self.VRMode then subjectPosition += RootPart.CFrame.Rotation * Humanoid.CameraOffset end
-						local currLookVector = suppliedLookVector or newCameraCFrame.LookVector
+						local currLookVector = newCameraCFrame.LookVector
 						local currPitchAngle = math.asin(currLookVector.Y)
 						local constrainedRotateInput = Vector2.new(input.X, math.clamp(input.Y, math.rad(-80) + currPitchAngle, math.rad(80) + currPitchAngle))
 						local startCFrame = CFrame.lookAt(Vector3.zero, currLookVector)
@@ -3996,9 +4804,19 @@ do
 							cameraFocusP += newLookVector * 0.5
 						end
 						newCameraCFrame = CFrame.lookAt(cameraFocusP - newLookVector * self._Zoom, cameraFocusP)
-						self.CFrame, self.Focus = newCameraCFrame, newCameraFocus
+						-- never carry a NaN into Camera.CFrame, it poisons every
+						-- renderer on the client until the camera is replaced
+						if newCameraCFrame.Position.X == newCameraCFrame.Position.X
+							and newCameraCFrame.LookVector.X == newCameraCFrame.LookVector.X then
+							self.CFrame, self.Focus = newCameraCFrame, newCameraFocus
+						end
 					end
-					Camera.CFrame, Camera.Focus = self.CFrame, self.Focus
+					if Reanimate.CameraAlive() then
+						Camera.CFrame, Camera.Focus = self.CFrame, self.Focus
+						self:MarkWritten(self.CFrame)
+					end
+				else
+					self._wroteLast = false
 				end
 				for _,v in Reanimate.CharacterLTMs do
 					v.LocalTransparencyModifier = ltm
@@ -4010,7 +4828,7 @@ do
 end
 Reanimate.CameraLockCharacter = function()
 	local RCRootPart = Reanimate.Character and Reanimate.Character:FindFirstChild("HumanoidRootPart")
-	if RCRootPart and RCRootPart:IsA("BasePart") then
+	if RCRootPart and RCRootPart:IsA("BasePart") and Reanimate.Camera:CanLock() then
 		local ccf = Reanimate.Camera:GetMovementCFrame()
 		local rcf = RCRootPart.CFrame
 		local ax, ay, az = ccf:ToEulerAngles(Enum.RotationOrder.YXZ)
@@ -4036,7 +4854,9 @@ Reanimate.CreateCharacter = function(InitCFrame)
 	if InitCFrame then
 		cf = InitCFrame
 	end
-	Reanimate.Camera.CFrame, Reanimate.Camera.Focus = Camera.CFrame, Camera.Focus
+	if Reanimate.CameraAlive() then
+		Reanimate.Camera.CFrame, Reanimate.Camera.Focus = Camera.CFrame, Camera.Focus
+	end
 	Reanimate.Camera:OnReset()
 	RC = CreateHumanoidCharacter()
 	RC.ModelStreamingMode = "Persistent"
@@ -4710,10 +5530,15 @@ function LimbReanimator.Start()
 	end
 	local lastspawn = 0
 	local CharConn = Player.CharacterAdded:Connect(function(character)
-		local camcfr = Camera.CFrame
+		local camcfr = Reanimate.CameraAlive() and Camera.CFrame or nil
 		RunService.PreRender:Once(function()
 			RunService.PreAnimation:Wait()
-			Camera.CFrame = camcfr
+			if camcfr and Reanimate.CameraAlive() and Reanimate.Camera.Owns then
+				local drift = (Camera.CFrame.Position - camcfr.Position).Magnitude
+				if drift == drift and drift < 64 then
+					Camera.CFrame = camcfr
+				end
+			end
 		end)
 		lastspawn = os.clock()
 		table.clear(BaseParts)
@@ -4836,9 +5661,7 @@ function LimbReanimator.Start()
 			local RCHumanoid = ReanimCharacter:FindFirstChildOfClass("Humanoid")
 			local RCRootPart = ReanimCharacter:FindFirstChild("HumanoidRootPart")
 			local RCTorso = ReanimCharacter:FindFirstChild("Torso")
-			if Camera then
-				Camera.CameraSubject = RCHumanoid
-			end
+			Reanimate.Camera:SetSubject(RCHumanoid)
 			for _,v in BaseParts do
 				v.CanCollide = false
 				v.Velocity = Vector3.zero
@@ -4936,6 +5759,7 @@ function LimbReanimator.Start()
 			h:ChangeState(Enum.HumanoidStateType.Dead)
 		end
 	end
+	Reanimate.Camera:Release()
 	Reanimate.Stopping = false
 	Reanimate.DestroyCharacter()
 end
@@ -6748,12 +7572,12 @@ function HatReanimator.Start()
 				if Humanoid.JumpPower < 1 then
 					Humanoid.JumpPower = 50
 				end
-				if Camera then
-					if (ReanimOkay and ReanimCharacter) or not HatReanimator.Permadeath then
-						Camera.CameraSubject = ReanimCharacter:FindFirstChildOfClass("Humanoid")
-					else
-						Camera.CameraSubject = Humanoid
+				if (ReanimOkay and ReanimCharacter) or not HatReanimator.Permadeath then
+					if ReanimCharacter then
+						Reanimate.Camera:SetSubject(ReanimCharacter:FindFirstChildOfClass("Humanoid"))
 					end
+				else
+					Reanimate.Camera:SetSubject(Humanoid)
 				end
 			end
 		end
@@ -7094,6 +7918,7 @@ function HatReanimator.Start()
 	for _,v in HatRefs do if v.PH then v.PH:Destroy() end end
 	CharConn:Disconnect()
 	--replicatesignal(Player.ConnectDiedSignalBackend)
+	Reanimate.Camera:Release()
 	Reanimate.Stopping = false
 	Reanimate.DestroyCharacter()
 end
@@ -7206,9 +8031,15 @@ do
 		Reanimate.SmoothCam = val
 		SaveData.NoSmoothCam = not val
 	end)
+	do
+		local CameraModeSelect = UI.CreateDropdown(MainPage, "Camera", {"Auto", "Force", "Off"}, SaveData.CameraMode)
+		CameraModeSelect.Changed:Connect(function(val)
+			Reanimate.Camera:SetMode(val)
+		end)
+	end
 	UI.CreateSwitch(MainPage, "First Person Body", Reanimate.FirstPersonBody).Changed:Connect(function(val)
 		Reanimate.FirstPersonBody = val
-		SaveData.FirstPersonBody = not val
+		SaveData.FirstPersonBody = val
 	end)
 	UI.CreateSwitch(MainPage, "Allow Shiftlock", Reanimate.ShiftlockEnabled).Changed:Connect(function(val)
 		Reanimate.ShiftlockEnabled = val
