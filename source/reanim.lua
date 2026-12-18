@@ -1609,41 +1609,86 @@ local function UpdateGrads(t)
 		end
 	end
 end
+-- index order here must match UIThemeNames, the dropdown is built from it
+local UIThemes = {
+	-- RGB/Default
+	{},
+	-- ALONE
+	{Fore = Color3.new(1, 1, 1), SndClick = "rbxassetid://81715128969224"},
+	-- Oxide
+	{Fore = Color3.fromRGB(49, 203, 233), Back = Color3.fromRGB(38, 38, 38), Text = Color3.fromRGB(49, 203, 233)},
+	-- Patchma-like
+	{Fore = Color3.new(0.0941177, 0.317647, 0.878431), Text = Color3.new(0.560784, 0.560784, 0.560784)},
+	-- Genesis V4 - Neptunian V
+	{Fore = Color3.fromHex("7733FF"), Back = Color3.fromHex("161330"), SndClick = "rbxassetid://80526571264304"},
+	-- Crimson
+	{Fore = Color3.new(0.9, 0, 0), Back = Color3.new(0.05, 0, 0)},
+	-- r/masterhacker
+	{Fore = Color3.new(0, 1, 0), Text = Color3.new(0, 1, 0)},
+	-- Homer simpson
+	{Fore = Color3.new(0, 0, 0), Back = Color3.new(1, 0.95, 0), Text = Color3.new(0, 0, 0)},
+	-- Immortality Lord
+	{Fore = Color3.new(0.1, 0.1, 0.1), Text = Color3.new(1, 1, 1)},
+	-- RGB LIGHT
+	{Back = Color3.new(1, 1, 1), Text = Color3.new(0, 0, 0)},
+	-- ALONE LIGHT
+	{Fore = Color3.new(0, 0, 0), Back = Color3.new(1, 1, 1), Text = Color3.new(0, 0, 0), SndClick = "rbxassetid://81715128969224"},
+	-- ROSR
+	{Fore = Color3.new(0, 0, 0), Back = Color3.new(1, 0.6, 0)},
+	-- FastTracker II Blue
+	{Fore = Color3.fromHex("333780"), Back = Color3.fromHex("666EFF"), Text = Color3.new(1, 1, 1)},
+	-- Cherry Blossom
+	{Fore = Color3.fromHex("75284B"), Back = Color3.fromHex("F7ABE8"), Text = Color3.fromHex("75284B")},
+	-- Cherry Blossom Inverted
+	{Fore = Color3.fromHex("F7ABE8"), Back = Color3.fromHex("75284B"), Text = Color3.new(1, 1, 1)},
+	-- Tommorow Night 80s
+	{Fore = Color3.fromHex("272727"), Back = Color3.fromHex("2D2D2D"), Text = Color3.fromHex("BEBEBE"), SndClick = "rbxassetid://86097124503088"},
+	-- 2.0.0 additions, appended so old saves keep their index
+	-- Catppuccin Mocha
+	{Fore = Color3.fromHex("89B4FA"), Back = Color3.fromHex("1E1E2E"), Text = Color3.fromHex("CDD6F4")},
+	-- Catppuccin Macchiato
+	{Fore = Color3.fromHex("8AADF4"), Back = Color3.fromHex("24273A"), Text = Color3.fromHex("CAD3F5")},
+	-- Catppuccin Frappe
+	{Fore = Color3.fromHex("8CAAEE"), Back = Color3.fromHex("303446"), Text = Color3.fromHex("C6D0F5")},
+	-- Catppuccin Latte
+	{Fore = Color3.fromHex("1E66F5"), Back = Color3.fromHex("EFF1F5"), Text = Color3.fromHex("4C4F69")},
+	-- Nord
+	{Fore = Color3.fromHex("88C0D0"), Back = Color3.fromHex("2E3440"), Text = Color3.fromHex("D8DEE9")},
+	-- Tokyo Night
+	{Fore = Color3.fromHex("7AA2F7"), Back = Color3.fromHex("1A1B26"), Text = Color3.fromHex("C0CAF5")},
+	-- Dracula
+	{Fore = Color3.fromHex("BD93F9"), Back = Color3.fromHex("282A36"), Text = Color3.fromHex("F8F8F2")},
+	-- Gruvbox Dark
+	{Fore = Color3.fromHex("FABD2F"), Back = Color3.fromHex("282828"), Text = Color3.fromHex("EBDBB2")},
+}
+local UIThemeNames = {
+	"RGB/Default",
+	"ALONE",
+	"Oxide",
+	"Patchma Hub",
+	"Genesis V4",
+	"Crimson",
+	"r/masterhacker",
+	"Homer Simpson",
+	"Immortality Lord",
+	"LIGHT RGB",
+	"LIGHT ALONE",
+	"Roserika",
+	"FastTracker II Blue",
+	"Cherry Blossom",
+	"Sakura",
+	"Tommorow Night 80s",
+	"Catppuccin Mocha",
+	"Catppuccin Macchiato",
+	"Catppuccin Frappe",
+	"Catppuccin Latte",
+	"Nord",
+	"Tokyo Night",
+	"Dracula",
+	"Gruvbox Dark",
+	"User Defined (see README)",
+}
 local function SetUITheme(index)
-	local UIThemes = {
-		-- RGB/Default
-		{},
-		-- ALONE
-		{Fore = Color3.new(1, 1, 1), SndClick = "rbxassetid://81715128969224"},
-		-- Oxide
-		{Fore = Color3.fromRGB(49, 203, 233), Back = Color3.fromRGB(38, 38, 38), Text = Color3.fromRGB(49, 203, 233)},
-		-- Patchma-like
-		{Fore = Color3.new(0.0941177, 0.317647, 0.878431), Text = Color3.new(0.560784, 0.560784, 0.560784)},
-		-- Genesis V4 - Neptunian V
-		{Fore = Color3.fromHex("7733FF"), Back = Color3.fromHex("161330"), SndClick = "rbxassetid://80526571264304"},
-		-- Crimson
-		{Fore = Color3.new(0.9, 0, 0), Back = Color3.new(0.05, 0, 0)},
-		-- r/masterhacker
-		{Fore = Color3.new(0, 1, 0), Text = Color3.new(0, 1, 0)},
-		-- Homer simpson
-		{Fore = Color3.new(0, 0, 0), Back = Color3.new(1, 0.95, 0), Text = Color3.new(0, 0, 0)},
-		-- Immortality Lord
-		{Fore = Color3.new(0.1, 0.1, 0.1), Text = Color3.new(1, 1, 1)},
-		-- RGB LIGHT
-		{Back = Color3.new(1, 1, 1), Text = Color3.new(0, 0, 0)},
-		-- ALONE LIGHT
-		{Fore = Color3.new(0, 0, 0), Back = Color3.new(1, 1, 1), Text = Color3.new(0, 0, 0), SndClick = "rbxassetid://81715128969224"},
-		-- ROSR
-		{Fore = Color3.new(0, 0, 0), Back = Color3.new(1, 0.6, 0)},
-		-- FastTracker II Blue
-		{Fore = Color3.fromHex("333780"), Back = Color3.fromHex("666EFF"), Text = Color3.new(1, 1, 1)},
-		-- Cherry Blossom
-		{Fore = Color3.fromHex("75284B"), Back = Color3.fromHex("F7ABE8"), Text = Color3.fromHex("75284B")},
-		-- Cherry Blossom Inverted
-		{Fore = Color3.fromHex("F7ABE8"), Back = Color3.fromHex("75284B"), Text = Color3.new(1, 1, 1)},
-		-- Tommorow Night 80s
-		{Fore = Color3.fromHex("272727"), Back = Color3.fromHex("2D2D2D"), Text = Color3.fromHex("BEBEBE"), SndClick = "rbxassetid://86097124503088"},
-	}
 	local theme = {nil, nil, Color3.new(1, 1, 1), "rbxassetid://118806752369227"}
 	local function processtable(t)
 		if typeof(t.Fore) == "Color3" then
@@ -1694,6 +1739,13 @@ local function SetUITheme(index)
 	end
 end
 SaveData.UITheme = SaveData.UITheme or 1
+-- 2.0.0 appended themes, so the old user-defined slot (17) moved to the end
+if SaveData.UITheme == 17 and type(SaveData.UIThemeUserDefined) == "table" then
+	SaveData.UITheme = #UIThemes + 1
+end
+if SaveData.UITheme > #UIThemeNames then
+	SaveData.UITheme = 1
+end
 SetUITheme(SaveData.UITheme)
 
 local CracktroFrameText = TLDName .. " V" .. UhhhhhhVersion
@@ -3289,6 +3341,19 @@ local TabStrip, TabStripScroll do
 	tablist.SortOrder = Enum.SortOrder.LayoutOrder
 end
 UI.TabStrip = TabStrip
+-- hairline under the strip so it reads as a docked bar, not floating buttons
+local TabStripLine = Util.Instance("Frame", UIMainWindow)
+TabStripLine.Name = "TLD_TabStripLine"
+TabStripLine.AnchorPoint = Vector2.new(0, 0)
+TabStripLine.Position = UDim2.new(0, 6, 0, 51)
+TabStripLine.Size = UDim2.new(1, -12, 0, 1)
+TabStripLine.BorderSizePixel = 0
+TabStripLine.BackgroundTransparency = 0.65
+TabStripLine.ZIndex = 2
+AddToRenderStep(function(t)
+	TabStripLine.BackgroundColor3 = GetUIColor(t)
+	TabStripLine.Visible = TabStrip.Visible
+end, TabStripLine)
 
 -- the strip rides along with the window, including the collapsed state
 AddToRenderStep(function()
@@ -3317,15 +3382,19 @@ function UI.CreateTab(name, handler)
 	local button = Util.Instance("TextButton", TabStripScroll)
 	button.Name = "Tab_" .. name
 	button.AutoButtonColor = false
-	button.BorderSizePixel = 1
+	button.BorderSizePixel = 0
 	button.Font = Enum.Font.Code
 	button.TextSize = 9
 	button.Text = name
 	button.TextWrapped = false
 	button.ZIndex = 4
 	button.LayoutOrder = #UI.Tabs + 1
+	Util.Instance("UICorner", button).CornerRadius = UDim.new(0, 3)
 	local width = TextService:GetTextSize(name, 9, Enum.Font.Code, Vector2.new(1000, 100)).X
-	button.Size = UDim2.new(0, math.ceil(width) + 8, 0, 16)
+	button.Size = UDim2.new(0, math.ceil(width) + 8, 0, 17)
+	local hovered = false
+	button.MouseEnter:Connect(function() hovered = true end)
+	button.MouseLeave:Connect(function() hovered = false end)
 	local tab = {
 		Name = name,
 		Button = button,
@@ -3337,17 +3406,16 @@ function UI.CreateTab(name, handler)
 	AddToRenderStep(function(t)
 		local accent = GetUIColor(t)
 		local bg = GetUIBGColor(t)
-		button.BorderColor3 = accent
 		if UI.ActiveTab == tab then
 			button.BackgroundColor3 = accent
 			button.TextColor3 = bg
 			button.BackgroundTransparency = 0
 			button.TextTransparency = 0
 		else
-			button.BackgroundColor3 = bg
+			button.BackgroundColor3 = accent
 			button.TextColor3 = accent
-			button.BackgroundTransparency = 0.45
-			button.TextTransparency = 0.1
+			button.BackgroundTransparency = hovered and 0.82 or 1
+			button.TextTransparency = hovered and 0 or 0.15
 		end
 	end, button)
 	button.Activated:Connect(function()
@@ -3781,25 +3849,7 @@ do
 		SaveData.IntroMode = value
 	end)
 end
-UI.CreateDropdown(MainPage, "UI Theme", {
-	"RGB/Default",
-	"ALONE",
-	"Oxide",
-	"Patchma Hub",
-	"Genesis V4",
-	"Crimson",
-	"r/masterhacker",
-	"Homer Simpson",
-	"Immortality Lord",
-	"LIGHT RGB",
-	"LIGHT ALONE",
-	"Roserika",
-	"FastTracker II Blue",
-	"Cherry Blossom",
-	"Sakura",
-	"Tommorow Night 80s", -- my personal IDE theme
-	"User Defined (see README)",
-}, SaveData.UITheme).Changed:Connect(function(val)
+UI.CreateDropdown(MainPage, "UI Theme", UIThemeNames, SaveData.UITheme).Changed:Connect(function(val)
 	SaveData.UITheme = val
 	SetUITheme(SaveData.UITheme)
 end)
@@ -4498,6 +4548,13 @@ do
 			end)
 		end
 		self._saved = nil
+		if self._rotType ~= nil then
+			if GameSettings.RotationType == Enum.RotationType.MovementRelative then
+				pcall(function() GameSettings.RotationType = self._rotType end)
+			end
+			self._rotType = nil
+		end
+		Reanimate.Shiftlocked = false
 		if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
 			pcall(function() UserInputService.MouseBehavior = Enum.MouseBehavior.Default end)
 		end
@@ -4892,12 +4949,18 @@ do
 				state = Reanimate.Shiftlocked
 				MobileShiftlock.Image = states[state]
 			end
-			MobileShiftlock.Visible = not not Reanimate.Character
+			MobileShiftlock.Visible = Reanimate.Character ~= nil and Reanimate.ShiftlockEnabled
 			local pos = jumpButton.AbsolutePosition - SCREENGUI.AbsolutePosition
 			local size = jumpButton.AbsoluteSize
 			local ratio = 4 / 7
 			pos += Vector2.new(-size.X * (ratio + 0.2), size.Y * (1 - ratio))
 			size *= ratio
+			-- keep it on screen even when the jump button hugs an edge
+			local bounds = SCREENGUI.AbsoluteSize
+			pos = Vector2.new(
+				math.clamp(pos.X, 0, math.max(0, bounds.X - size.X)),
+				math.clamp(pos.Y, 0, math.max(0, bounds.Y - size.Y))
+			)
 			MobileShiftlock.Position = UDim2.fromOffset(pos.X, pos.Y)
 			MobileShiftlock.Size = UDim2.fromOffset(size.X, size.Y)
 		end)
@@ -4982,14 +5045,29 @@ do
 					UserInputService.MouseBehavior = targetMouseBehavior
 				end
 				local targetMouseIcon = ""
-				if Reanimate.Shiftlocked then
+				-- only show our crosshair while we actually own the camera,
+				-- otherwise it sticks through game cutscenes
+				if canDrive and Reanimate.Shiftlocked then
 					targetMouseIcon = "rbxasset://textures/Cursors/CrossMouseIcon.png"
 				end
 				if UserInputService.MouseIcon ~= targetMouseIcon then
 					UserInputService.MouseIcon = targetMouseIcon
 				end
-				if canDrive and GameSettings.RotationType ~= Enum.RotationType.MovementRelative then
-					GameSettings.RotationType = Enum.RotationType.MovementRelative
+				-- MovementRelative rotation is what shiftlock means; forcing it
+				-- while shiftlock is off changed how everyone moved, and it was
+				-- never handed back to the game when the camera stopped
+				if canDrive and Reanimate.Shiftlocked and Reanimate.ShiftlockEnabled then
+					if self._rotType == nil then
+						self._rotType = GameSettings.RotationType
+					end
+					if GameSettings.RotationType ~= Enum.RotationType.MovementRelative then
+						GameSettings.RotationType = Enum.RotationType.MovementRelative
+					end
+				elseif self._rotType ~= nil then
+					if GameSettings.RotationType == Enum.RotationType.MovementRelative then
+						pcall(function() GameSettings.RotationType = self._rotType end)
+					end
+					self._rotType = nil
 				end
 				local Humanoid = Reanimate.Character:FindFirstChildOfClass("Humanoid")
 				local RootPart = Reanimate.Character:FindFirstChild("HumanoidRootPart")
@@ -10028,6 +10106,7 @@ end)
 UI.CreateSeparator(CreditsPage)
 UI.CreateText(CreditsPage, "<b>" .. TLDName .. " (" .. TLDShort .. ")</b>", 20, Enum.TextXAlignment.Center)
 UI.CreateText(CreditsPage, "mod maintained by " .. TLDMaintainer, 13, Enum.TextXAlignment.Center)
+UI.CreateText(CreditsPage, "vibecoded with arena.ai", 13, Enum.TextXAlignment.Center)
 UI.CreateText(CreditsPage, "this is a mod of " .. TLDOrigin, 13, Enum.TextXAlignment.Center)
 UI.CreateText(CreditsPage, "nothing below is mine, all of it is theirs:", 11, Enum.TextXAlignment.Center)
 UI.CreateText(CreditsPage, "code: STEVETHEREALONE  |  patches: BoredGal", 12, Enum.TextXAlignment.Center)

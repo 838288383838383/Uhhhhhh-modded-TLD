@@ -14,7 +14,8 @@ What TLD adds on top of Uhhhhhh:
 - Tabs, docked to the top-right corner of the window, instead of one page button per feature
 - The window snaps to the nearest screen corner when you drop it there (toggle on the main page)
 - Multiple hat map packs, merged when they don't fight over the same asset ids (see below)
-- Credits rewritten so the program is credited to TLD, with STEVE credited as the original author
+- Credits rewritten so the program is credited to TLD (vibecoded with arena.ai), with STEVE credited as the original author
+- 8 more themes, including the four Catppuccin flavours, Nord, Tokyo Night, Dracula and Gruvbox Dark
 
 Join the [DISCORD](https://discord.gg/NASNUKRBVM) of all my programming shenanigans! :D
 
