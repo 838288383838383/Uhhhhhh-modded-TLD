@@ -17,6 +17,9 @@
    - Stopping the reanimator now clears shiftlock, restores the rotation type, mouse behavior and cursor icon
    - The mobile mini shiftlock button hides when "Allow Shiftlock" is off and is clamped on screen instead of following the jump button off the edge
    - Fixed shiftlock + camera mode Auto flickering: the shiftlock camera is deliberately offset from the game camera, so the "did our last write survive" test kept thinking the game took over, dropped the camera and re-adopted it every half second. While shiftlock is on the ownership test is skipped (a game that changes CameraType still wins), and turning shiftlock off no longer compares against the offset CFrame
+ - Animation hook no longer stamps a Model + Humanoid into workspace for every intercepted `LoadAnimation`
+   - Games that reload their animations on every state change (menus, cutscenes, tool equips, respawns) used to pay for a throwaway rig per call; the now-inert track is cached per animation id and handed back, so a refresh loop costs nothing
+   - Animations with no id still take the old path, and the cache clears itself at 256 ids
  - Multiple hat maps
    - Every `.lua` in `UhhhhhhReanim/HatMaps/` is loaded as a pack next to the builtin hat map
    - Enabled packs merge; identical entries are kept once, non-overlapping entries are all kept

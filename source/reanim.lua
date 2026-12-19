@@ -5449,7 +5449,25 @@ if ismissing(hookmetamethod) or ismissing(hookfunction) then
 	HumanoidLASetHookState = function(hooked) end
 else
 	local LoadAnimation_old = nil
+	--[[ LoadAnimation dedupe
+	Neutralising a game animation means building a throwaway Model + Humanoid,
+	which briefly puts a Humanoid into workspace and is not cheap. Games that
+	reload their animations on every state change (menus, cutscenes, tools,
+	respawns) used to pay for that on every single call, and the Humanoid
+	churn could feed their own refresh loops. The returned track is inert by
+	design, so it is kept per animation id and handed back instead.
+	]]
+	local LA_CACHE_LIMIT = 256
+	local LA_Cache, LA_CacheCount = {}, 0
 	local function LoadAnimation_new(animation)
+		local id = animation.AnimationId
+		local reusable = id and id ~= ""
+		if reusable then
+			local cached = LA_Cache[id]
+			if cached then
+				return cached
+			end
+		end
 		local char = Instance.new("Model")
 		char.Parent = workspace
 		local hum = Instance.new("Humanoid")
@@ -5458,6 +5476,14 @@ else
 		hum.Parent = nil
 		char:Destroy()
 		--warn("LoadAnimation prevented!")
+		if reusable then
+			if LA_CacheCount >= LA_CACHE_LIMIT then
+				LA_Cache = {}
+				LA_CacheCount = 0
+			end
+			LA_Cache[id] = anim
+			LA_CacheCount += 1
+		end
 		return anim
 	end
 	local LoadAnimation_nc = nil
