@@ -5511,8 +5511,29 @@ Util.SetMotor6DTransform = function(motor, transform)
 	motor:SetDesiredAngle(angle)
 	local axis, angle = transform:ToAxisAngle()
 	local newangle = axis * angle
-	pcall(sethiddenproperty, motor, "ReplicateCurrentOffset6D", transform.Position)
-	pcall(sethiddenproperty, motor, "ReplicateCurrentAngle6D", newangle)
+	--[[ Replication
+	ReplicateCurrentOffset6D / ReplicateCurrentAngle6D are hidden properties, so
+	they only exist through sethiddenproperty (or the setscriptable shim above).
+	Where an executor blocks them the limbs silently stop posing, so the first
+	failed write flips Util.LegacyReplication off and the joint is posed with
+	the scriptable Motor6D.Transform property instead.
+	]]
+	if Util.LegacyReplication ~= false then
+		local okOffset, setOffset = pcall(sethiddenproperty, motor, "ReplicateCurrentOffset6D", transform.Position)
+		local okAngle, setAngle = pcall(sethiddenproperty, motor, "ReplicateCurrentAngle6D", newangle)
+		if okOffset and okAngle and setOffset ~= false and setAngle ~= false then
+			Util.LegacyReplication = true
+		else
+			Util.LegacyReplication = false
+			if not Util.ReplicationFallbackWarned then
+				Util.ReplicationFallbackWarned = true
+				warn("[TLD] hidden Motor6D properties are blocked here, posing limbs with Motor6D.Transform instead")
+			end
+		end
+	end
+	if Util.LegacyReplication == false then
+		motor.Transform = transform
+	end
 end
 Util.SetMotor6DOffset = function(motor, offset)
 	Util.SetMotor6DTransform(motor, motor.C0:Inverse() * offset * motor.C1)

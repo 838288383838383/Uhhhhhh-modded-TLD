@@ -21,6 +21,7 @@
    - The limb pass no longer re-resolves both rig parts by name (a full rig walk) for every limb map on every frame; the lookups and the `C0`/`C1`/offset CFrames are cached and dropped when the character changes or a rig part is renamed, reparented or removed (1,440 -> 22 part lookups over 60 frames in the test rig, identical output)
    - `Motor6D.MaxVelocity` is only raised once instead of on every transform call, so the engine stops writing the same replicated property ~15x per frame
    - A single failing transform pass (a weird rig, a tool, a hat) no longer kills the reanimation thread silently: it is counted in `Reanimate.EngineErrors`, logged once, and the engine keeps running
+   - Limbs no longer freeze on executors that block the hidden `ReplicateCurrentOffset6D` / `ReplicateCurrentAngle6D` writes: the first failed write flips `Util.LegacyReplication` off, warns once, and poses the joint with the scriptable `Motor6D.Transform` property instead (unchanged path, byte for byte, where the hidden properties do work)
  - Multiple hat maps
    - Every `.lua` in `UhhhhhhReanim/HatMaps/` is loaded as a pack next to the builtin hat map
    - Enabled packs merge; identical entries are kept once, non-overlapping entries are all kept
