@@ -5502,7 +5502,10 @@ end
 
 Util.SetMotor6DTransform = function(motor, transform)
 	local name = motor.Name
-	motor.MaxVelocity = 9e9
+	-- MaxVelocity is a replicated property; it only has to be raised once
+	if motor.MaxVelocity ~= 9e9 then
+		motor.MaxVelocity = 9e9
+	end
 	local _, _, angle = transform:ToEulerAngles(Enum.RotationOrder.ZYX)
 	motor.DesiredAngle = angle
 	motor:SetDesiredAngle(angle)
@@ -5868,6 +5871,7 @@ function LimbReanimator.Start()
 		table.clear(UnknownMotor6Ds)
 		for _,map in LimbMapping do
 			map.Reference = nil
+			map._Owner, map._P0, map._P1 = nil, nil, nil
 		end
 		character.DescendantAdded:Connect(CharOnDesc)
 		for _,v in character:GetDescendants() do
@@ -5922,25 +5926,57 @@ function LimbReanimator.Start()
 		for _,v in UnknownMotor6Ds do
 			Util.SetMotor6DTransform(v, CFrame.identity)
 		end
+		--[[ Rig lookup cache
+		This runs every frame for every limb map. It used to re-resolve both rig
+		parts by name (FindFirstChild walks the whole rig) and rebuild
+		CFrame.new(map.C0) / CFrame.new(map.C1) / offset:Inverse() each frame even
+		though those only change when the rig does. They are cached per map now
+		and thrown away when the reanim character changes or a part is renamed,
+		reparented or removed.
+		]]
 		for _,map in LimbMapping do
 			local v = map.Reference
-			if v then
+			if v and v.Parent then
 				if flingtarget then
 					Util.SetMotor6DTransform(v, CFrame.identity)
 				else
 					local cf = CFrame.identity
-					local p0, p1 = ReanimCharacter:FindFirstChild(map.RPart0), ReanimCharacter:FindFirstChild(map.RPart1)
+					if map._Owner ~= ReanimCharacter then
+						map._Owner = ReanimCharacter
+						map._P0, map._P1 = nil, nil
+					end
+					local p0, p1
 					if map.RPart0 == "ROOT" then
 						p0 = RootPart
+					else
+						p0 = map._P0
+						if not (p0 and p0.Parent and p0.Name == map.RPart0) then
+							p0 = ReanimCharacter:FindFirstChild(map.RPart0)
+							map._P0 = p0
+						end
+					end
+					p1 = map._P1
+					if not (p1 and p1.Parent and p1.Name == map.RPart1) then
+						p1 = ReanimCharacter:FindFirstChild(map.RPart1)
+						map._P1 = p1
 					end
 					if p0 and p1 then
 						if map.Type == 1 then
 							cf = p0.CFrame:ToObjectSpace(p1.CFrame)
 						end
 						if map.Type == 2 then
-							local offset = map.Offset or CFrame.identity
-							local c0, c1 = CFrame.new(map.C0), CFrame.new(map.C1)
-							local transform = offset * (p0.CFrame * c0):ToObjectSpace(p1.CFrame * c1) * offset:Inverse()
+							local offset = map.Offset
+							if map._OInv == nil or map._OSrc ~= offset then
+								map._OSrc = offset
+								map._OInv = (offset or CFrame.identity):Inverse()
+							end
+							local c0, c1 = map._C0, map._C1
+							if c0 == nil or map._CSrc ~= map.C0 or map._CSrc2 ~= map.C1 then
+								c0, c1 = CFrame.new(map.C0), CFrame.new(map.C1)
+								map._C0, map._C1 = c0, c1
+								map._CSrc, map._CSrc2 = map.C0, map.C1
+							end
+							local transform = (offset or CFrame.identity) * (p0.CFrame * c0):ToObjectSpace(p1.CFrame * c1) * map._OInv
 							cf = v.C0 * transform * v.C1:Inverse()
 						end
 					end
@@ -5953,6 +5989,22 @@ function LimbReanimator.Start()
 		end
 	end
 
+	--[[ Engine guard
+	One bad motor used to kill the whole reanimation thread, which looked like
+	the dance silently freezing until the user pressed Reanimate again. Every
+	transform pass is wrapped so a single failure is counted and skipped
+	instead; the limiter keeps a permanently broken rig from spamming the log.
+	]]
+	local function SafeUpdateTransforms(...)
+		local ok, err = pcall(UpdateTransforms, ...)
+		if not ok then
+			Reanimate.EngineErrors = (Reanimate.EngineErrors or 0) + 1
+			if Reanimate.EngineErrors == 1 or Reanimate.EngineErrors % 600 == 0 then
+				warn("[TLD] reanim transform error (" .. Reanimate.EngineErrors .. "x): " .. tostring(err))
+			end
+		end
+		return ok
+	end
 	Reanimate.Starting = false
 	while not Reanimate.Stopping do
 		RunService.PreSimulation:Wait()
@@ -6053,7 +6105,7 @@ function LimbReanimator.Start()
 						flingtarget = nil
 					end
 				end
-				UpdateTransforms(ReanimCharacter, RootPart, rootcf, rootvel, flingtarget, flingcf)
+				SafeUpdateTransforms(ReanimCharacter, RootPart, rootcf, rootvel, flingtarget, flingcf)
 				if LimbReanimator.UseNaNFling then
 					if os.clock() - lastspawn > 0.1 then
 						pcall(sethiddenproperty, Humanoid, "MoveDirectionInternal", Vector3.new(0/0, 0/0, 0/0))
@@ -6070,7 +6122,7 @@ function LimbReanimator.Start()
 				Reanimate:CameraLockCharacter()
 			end
 			if Character and Humanoid and RootPart then
-				UpdateTransforms(ReanimCharacter, RootPart, rootcf, rootvel, flingtarget, flingcf)
+				SafeUpdateTransforms(ReanimCharacter, RootPart, rootcf, rootvel, flingtarget, flingcf)
 			end
 		end
 	end
