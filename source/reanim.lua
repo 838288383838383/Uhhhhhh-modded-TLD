@@ -4466,6 +4466,27 @@ do
 			self:DropCamera()
 			return false
 		end
+		-- Shiftlock is our own camera mode and it deliberately sits off the game
+		-- camera's path (1.7 studs of side offset plus our own pitch clamp), so
+		-- the "did our last write survive" test always saw a different camera,
+		-- dropped ownership and re-adopted half a second later - that is the
+		-- flicker people see with shiftlock on and camera mode on Auto. The
+		-- CameraType check above still catches games that take the camera.
+		local shiftlocking = Reanimate.Shiftlocked and Reanimate.ShiftlockEnabled
+		if shiftlocking then
+			self._wasShiftlocked = true
+			self._external = 0
+			self._hold = 0
+			return true
+		end
+		if self._wasShiftlocked then
+			-- the CFrame we last wrote has our shiftlock offset baked in, so do
+			-- not compare it against the game camera on the frame shiftlock ends
+			self._wasShiftlocked = nil
+			self._wroteLast = false
+			self._lastWrite = nil
+			self._external = 0
+		end
 		if self._hold > 0 then
 			local still = CFramesMatch(cam.CFrame, self._gameCFrame, 0.001, 0.001)
 			self._gameCFrame = cam.CFrame
@@ -4529,6 +4550,7 @@ do
 		Cam._hold = 0
 		Cam._external = 0
 		Cam._gameCFrame = nil
+		Cam._wasShiftlocked = nil
 	end)
 
 	function Cam:Release()
@@ -4538,6 +4560,7 @@ do
 		self._external = 0
 		self._hold = 0
 		self._gameCFrame = nil
+		self._wasShiftlocked = nil
 		self:RestoreSubject()
 		if self._saved and Reanimate.CameraAlive() then
 			local saved = self._saved
